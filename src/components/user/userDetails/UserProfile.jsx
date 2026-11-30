@@ -8,10 +8,19 @@ import {
   useUserInfoQuery,
 } from '@/lib/redux/common/user/userInfoSlice';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ImageIcon } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import {
+  ACCOUNT_BUTTON,
+  ACCOUNT_BUTTON_OFF,
+  ACCOUNT_BUTTON_ON,
+  ACCOUNT_CARD,
+  ACCOUNT_INPUT,
+  ACCOUNT_LABEL,
+} from './accountStyles';
 
 // Form schema
 const profileSchema = z.object({
@@ -133,45 +142,50 @@ export default function ProfileForm() {
     );
   }
 
-  return (
-    <div className='w-full max-w-md mx-auto p-4 sm:p-6 bg-white rounded-lg shadow-md'>
-      <h1 className='text-xl sm:text-2xl font-bold mb-6'>Profile Details</h1>
+  const saveDisabled =
+    updateUserIsLoading || (!isDirty && !formValues.profile_image);
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+  return (
+    <section className={ACCOUNT_CARD}>
+      <div className='border-b border-gray-100 pb-4'>
+        <h2 className='text-xl font-bold text-gray-900 sm:text-2xl'>
+          Profile Details
+        </h2>
+        <p className='mt-1 text-sm text-gray-500'>
+          Update your personal information.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit(onSubmit)} className='mt-5'>
         {/* Profile Picture */}
-        <div className='flex flex-col sm:flex-row items-center sm:items-start mb-8'>
-          <div className='relative mb-4 sm:mb-0'>
-            <div className='w-24 h-24 rounded-full overflow-hidden bg-gray-100'>
-              <Image
-                src={
-                  previewImage ||
-                  userInfoData?.profile_image?.url ||
-                  '/images.jpg'
-                }
-                alt='Profile'
-                width={96}
-                height={96}
-                className='object-cover w-full h-full'
-                onError={(e) => {
-                  e.target.src = '/images.jpg';
-                }}
-              />
-            </div>
+        <div className='mb-6 flex items-center gap-5'>
+          <div className='h-20 w-20 shrink-0 overflow-hidden rounded-full bg-gray-100 sm:h-24 sm:w-24'>
+            <Image
+              src={
+                previewImage || userInfoData?.profile_image?.url || '/images.jpg'
+              }
+              alt='Profile'
+              width={96}
+              height={96}
+              className='h-full w-full object-cover'
+              onError={(e) => {
+                e.target.src = '/images.jpg';
+              }}
+            />
           </div>
 
-          <div className='w-full sm:w-auto sm:ml-4 flex flex-col items-center sm:items-start'>
-            <div className='relative w-full sm:w-40 h-10 bg-gray-100 text-center text-sm font-medium rounded-lg overflow-hidden cursor-pointer hover:bg-gray-200 transition'>
-              <span className='absolute inset-0 flex items-center justify-center z-10'>
-                Change Photo
-              </span>
+          <div>
+            <label className='inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 text-sm font-medium text-gray-900 transition hover:border-gray-900 focus-within:ring-2 focus-within:ring-gray-900/20'>
+              <ImageIcon className='h-4 w-4' aria-hidden />
+              Change Photo
               <input
                 type='file'
                 accept='image/jpeg,image/png,image/gif'
-                className='absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20'
+                className='sr-only'
                 onChange={handleImageChange}
               />
-            </div>
-            <p className='text-xs text-gray-500 mt-1'>
+            </label>
+            <p className='mt-1.5 text-xs text-gray-500'>
               JPEG, PNG or GIF (max. 5MB)
             </p>
           </div>
@@ -179,52 +193,47 @@ export default function ProfileForm() {
 
         {/* Name */}
         <div className='mb-4'>
-          <label className='block font-medium mb-1' htmlFor='name'>
+          <label className={ACCOUNT_LABEL} htmlFor='name'>
             Full Name
           </label>
           <input
             {...register('name')}
             id='name'
-            className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500'
+            className={ACCOUNT_INPUT}
             placeholder='Enter your full name'
           />
           {errors.name && (
-            <p className='text-red-500 text-sm mt-1'>{errors.name.message}</p>
+            <p className='mt-1 text-sm text-red-500'>{errors.name.message}</p>
           )}
         </div>
 
         {/* Email */}
-        <div className='mb-6'>
-          <label className='block font-medium mb-1' htmlFor='email'>
+        <div>
+          <label className={ACCOUNT_LABEL} htmlFor='email'>
             Email
           </label>
           <input
             {...register('email')}
             id='email'
             type='email'
-            className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500'
+            className={ACCOUNT_INPUT}
             placeholder='Enter your email'
           />
           {errors.email && (
-            <p className='text-red-500 text-sm mt-1'>{errors.email.message}</p>
+            <p className='mt-1 text-sm text-red-500'>{errors.email.message}</p>
           )}
         </div>
 
-        {/* Submit Button */}
-        <button
-          type='submit'
-          disabled={
-            updateUserIsLoading || (!isDirty && !formValues.profile_image)
-          }
-          className={`w-full h-10 font-semibold rounded-md transition ${
-            updateUserIsLoading || (!isDirty && !formValues.profile_image)
-              ? 'bg-gray-400 cursor-not-allowed'
-              : 'bg-black text-white hover:bg-blue-500'
-          }`}
-        >
-          {updateUserIsLoading ? <LoadingSpinner /> : 'Update Profile'}
-        </button>
+        <div className='mt-6 flex justify-end border-t border-gray-100 pt-5'>
+          <button
+            type='submit'
+            disabled={saveDisabled}
+            className={`${ACCOUNT_BUTTON} ${saveDisabled ? ACCOUNT_BUTTON_OFF : ACCOUNT_BUTTON_ON}`}
+          >
+            {updateUserIsLoading ? <LoadingSpinner /> : 'Update Profile'}
+          </button>
+        </div>
       </form>
-    </div>
+    </section>
   );
 }

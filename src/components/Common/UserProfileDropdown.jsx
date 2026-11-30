@@ -1,9 +1,8 @@
 'use client';
 
-import {
-  userInfoSlice,
-  useUserInfoQuery,
-} from '@/lib/redux/common/user/userInfoSlice';
+import { useLogout } from '@/lib/hooks/useLogout';
+import { useUserInfoQuery } from '@/lib/redux/common/user/userInfoSlice';
+import { accountHref } from '@/lib/utils/accountTabs';
 import {
   Avatar,
   Button,
@@ -18,16 +17,12 @@ import {
 } from '@heroui/react';
 import Cookies from 'js-cookie';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { useDispatch } from 'react-redux';
 import LoadingSpinner from './LoadingSpinner';
 
 export default function UserProfileDropdown() {
   const token = Cookies.get('token');
   const isLoggedIn = !!token;
-  const dispatch = useDispatch();
-  const router = useRouter();
 
   const {
     data: userInfoData,
@@ -43,12 +38,7 @@ export default function UserProfileDropdown() {
     }
   }, [isLoggedIn, userInfoRefetch]);
 
-  const handleLogout = () => {
-    Cookies.remove('token');
-    Cookies.remove('finance_elev');
-    dispatch(userInfoSlice.util.resetApiState());
-    router.push('/'); // Redirect to homepage after logout
-  };
+  const handleLogout = useLogout();
 
   if (isLoading) {
     return (
@@ -111,7 +101,7 @@ export default function UserProfileDropdown() {
               </DropdownItem>
               <DropdownItem>
                 <Link
-                  href='/user/user-details?tabName=account'
+                  href={accountHref('account')}
                   prefetch={false}
                   className='flex text-base gap-1 font-medium'
                 >
@@ -121,7 +111,7 @@ export default function UserProfileDropdown() {
               </DropdownItem>
               <DropdownItem>
                 <Link
-                  href='/user/my-plan'
+                  href={accountHref('my-plan')}
                   prefetch={false}
                   className='flex text-base gap-1 font-medium'
                 >
@@ -134,7 +124,7 @@ export default function UserProfileDropdown() {
 
                 <DropdownItem key='credits'>
                   <Link
-                    href='/user/credits'
+                    href={accountHref('credits')}
                     prefetch={false}
                     className='flex text-base gap-1 font-medium'
                   >
@@ -146,7 +136,7 @@ export default function UserProfileDropdown() {
 
               <DropdownItem>
                 <Link
-                  href='/user/custom-order'
+                  href={accountHref('custom-orders')}
                   prefetch={false}
                   className='flex text-base gap-1 font-medium'
                 >
@@ -156,7 +146,7 @@ export default function UserProfileDropdown() {
               </DropdownItem>
               <DropdownItem>
                 <Link
-                  href='/user/user-details?tabName=downloads'
+                  href={accountHref('downloads')}
                   prefetch={false}
                   className='flex text-base gap-1 font-medium'
                 >
@@ -166,7 +156,7 @@ export default function UserProfileDropdown() {
               </DropdownItem>
               <DropdownItem>
                 <Link
-                  href='/user/user-details?tabName=favourites'
+                  href={accountHref('favourites')}
                   prefetch={false}
                   className='flex text-base gap-1 font-medium'
                 >

@@ -1,6 +1,7 @@
 'use client';
 import Footer from '@/components/user/HomePage/Footer';
 import Header from '@/components/user/HomePage/Header';
+import { accountHref } from '@/lib/utils/accountTabs';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -67,7 +68,7 @@ export default function UnsubscribeClient({ token }) {
               )}
             </>
           )}
-          <Link href='/user/user-details' className='mt-6 inline-block text-sm text-gray-500 underline'>
+          <Link href={accountHref('account')} className='mt-6 inline-block text-sm text-gray-500 underline'>
             Go to my account
           </Link>
         </div>

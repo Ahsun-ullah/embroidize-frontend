@@ -9,6 +9,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import {
+  ACCOUNT_BUTTON,
+  ACCOUNT_BUTTON_OFF,
+  ACCOUNT_BUTTON_ON,
+  ACCOUNT_CARD,
+  ACCOUNT_INPUT,
+  ACCOUNT_LABEL,
+} from './accountStyles';
 
 const passwordSchema = z.object({
   current_password: z.string().min(6, 'Current password is required'),
@@ -58,25 +66,33 @@ export default function ChangePasswordForm() {
   };
 
   return (
-    <div className='w-full max-w-md mx-auto p-4 sm:p-6 bg-white rounded-lg shadow-md'>
-      <h1 className='text-xl sm:text-2xl font-bold mb-6'>Change Password</h1>
+    <section className={ACCOUNT_CARD}>
+      <div className='border-b border-gray-100 pb-4'>
+        <h2 className='text-xl font-bold text-gray-900 sm:text-2xl'>
+          Change Password
+        </h2>
+        <p className='mt-1 text-sm text-gray-500'>
+          Changing it signs you out on your other devices.
+        </p>
+      </div>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} className='mt-5'>
         {/* Current Password */}
         <div className='mb-4 relative'>
-          <label className='block font-medium mb-1' htmlFor='current_password'>
+          <label className={ACCOUNT_LABEL} htmlFor='current_password'>
             Current Password
           </label>
           <input
             type={showCurrentPassword ? 'text' : 'password'}
             id='current_password'
             {...register('current_password')}
-            className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10'
+            className={`${ACCOUNT_INPUT} pr-12`}
             placeholder='Enter current password'
           />
           <button
             type='button'
-            className='absolute right-3 top-[32px] text-xl text-gray-500'
+            aria-label={showCurrentPassword ? 'Hide password' : 'Show password'}
+            className='absolute right-3 top-[34px] text-gray-500'
             onClick={toggleCurrentPassword}
           >
             {showCurrentPassword ? (
@@ -93,20 +109,21 @@ export default function ChangePasswordForm() {
         </div>
 
         {/* New Password */}
-        <div className='mb-6 relative'>
-          <label className='block font-medium mb-1' htmlFor='new_password'>
+        <div className='relative'>
+          <label className={ACCOUNT_LABEL} htmlFor='new_password'>
             New Password
           </label>
           <input
             type={showNewPassword ? 'text' : 'password'}
             id='new_password'
             {...register('new_password')}
-            className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10'
+            className={`${ACCOUNT_INPUT} pr-12`}
             placeholder='Enter new password'
           />
           <button
             type='button'
-            className='absolute right-3 top-[32px] text-xl text-gray-500'
+            aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+            className='absolute right-3 top-[34px] text-gray-500'
             onClick={toggleNewPassword}
           >
             {showNewPassword ? (
@@ -122,19 +139,16 @@ export default function ChangePasswordForm() {
           )}
         </div>
 
-        {/* Submit Button */}
-        <button
-          type='submit'
-          disabled={isLoading || !isDirty}
-          className={`w-full h-10 font-semibold rounded-md transition ${
-            isLoading || !isDirty
-              ? 'bg-gray-400 cursor-not-allowed'
-              : 'bg-black text-white hover:bg-blue-500'
-          }`}
-        >
-          {isLoading ? <LoadingSpinner /> : 'Update Password'}
-        </button>
+        <div className='mt-6 flex justify-end border-t border-gray-100 pt-5'>
+          <button
+            type='submit'
+            disabled={isLoading || !isDirty}
+            className={`${ACCOUNT_BUTTON} ${isLoading || !isDirty ? ACCOUNT_BUTTON_OFF : ACCOUNT_BUTTON_ON}`}
+          >
+            {isLoading ? <LoadingSpinner /> : 'Update Password'}
+          </button>
+        </div>
       </form>
-    </div>
+    </section>
   );
 }

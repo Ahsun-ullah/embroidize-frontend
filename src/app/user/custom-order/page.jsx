@@ -1,17 +1,8 @@
-import MyOrdersList from '@/features/customOrders/MyOrdersList';
+import { accountRedirectHref } from '@/lib/utils/accountTabs';
+import { redirect } from 'next/navigation';
 
-export const metadata = {
-  title: 'My Custom Orders | Embroidize',
-  robots: { index: false, follow: false },
-};
-
-// Registered users' My Orders — lives under /user so it gets the existing
-// AuthProvider gating from user/layout.js. Guests use /orders instead.
-export default function UserCustomOrdersPage() {
-  return (
-    <div className='mx-auto max-w-3xl px-4 py-10'>
-      <h1 className='mb-6 text-2xl font-bold'>My Custom Orders</h1>
-      <MyOrdersList />
-    </div>
-  );
+// Now the "My Custom Orders" tab of the single account page. This route stays
+// for old links and bookmarks (query string kept). Guests still use /orders.
+export default async function UserCustomOrdersRedirect({ searchParams }) {
+  redirect(accountRedirectHref('custom-orders', await searchParams));
 }

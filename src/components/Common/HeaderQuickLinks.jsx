@@ -3,11 +3,12 @@
 import { useUserInfoQuery } from '@/lib/redux/common/user/userInfoSlice';
 import Cookies from 'js-cookie';
 import { Download, Heart } from 'lucide-react';
+import { accountHref } from '@/lib/utils/accountTabs';
 import Link from 'next/link';
 
 const QUICK_LINKS = [
   {
-    href: '/user/user-details?tabName=favourites',
+    href: accountHref('favourites'),
     Icon: (
       <Heart
         className='h-6 w-6 fill-red-500 text-red-500 transition-all duration-200 group-hover:scale-110'
@@ -17,7 +18,7 @@ const QUICK_LINKS = [
     label: 'My Favourites',
   },
   {
-    href: '/user/user-details?tabName=downloads',
+    href: accountHref('downloads'),
     Icon: (
       <Download
         className='h-6 w-6 text-neutral-800 dark:text-white transition-all duration-200 group-hover:-translate-y-0.5'

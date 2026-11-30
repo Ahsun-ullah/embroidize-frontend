@@ -4,7 +4,7 @@ import { useCurrentOffer } from '@/lib/hooks/useCurrentOffer';
 import { endsLabel, offerLine } from '@/lib/offers/format';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useOfferAudience } from './useOfferAudience';
 import { offerSurfaceStyle } from '@/lib/offers/theme';
 
@@ -14,11 +14,12 @@ import { offerSurfaceStyle } from '@/lib/offers/theme';
  */
 export default function OfferDashboardBanner() {
   const pathname = usePathname() || '';
+  const tab = useSearchParams()?.get('tabName');
   const offer = useCurrentOffer('dashboardBanner');
   const audience = useOfferAudience(offer);
   if (!offer || !audience.ready || !audience.loggedIn || !audience.isFree || !audience.canBuy) return null;
   // Not on the custom-order area: that is a support conversation, not a sale.
-  if (pathname.startsWith('/user/custom-order')) return null;
+  if (pathname.startsWith('/user/custom-order') || tab === 'custom-orders') return null;
 
   const who = audience.firstName ? `${audience.firstName}, your` : 'Your';
   return (

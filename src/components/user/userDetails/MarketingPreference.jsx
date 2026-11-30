@@ -5,6 +5,7 @@ import { useUserInfoQuery } from '@/lib/redux/common/user/userInfoSlice';
 import { Switch } from '@heroui/react';
 import Cookies from 'js-cookie';
 import { useEffect, useState } from 'react';
+import { ACCOUNT_CARD } from './accountStyles';
 
 /**
  * "Email me new designs and offers" switch on the account page. Backed by
@@ -46,20 +47,27 @@ export default function MarketingPreference() {
   };
 
   return (
-    <div className='mt-6 flex items-start justify-between gap-4 rounded-xl border border-gray-200 p-4'>
-      <div>
-        <div className='font-semibold text-gray-900'>Design offers by email</div>
-        <div className='text-sm text-gray-500'>
-          New designs, member deals and occasional discounts. Receipts and account
-          emails are sent either way.
+    <section className={ACCOUNT_CARD}>
+      <h2 className='border-b border-gray-100 pb-4 text-xl font-bold text-gray-900 sm:text-2xl'>
+        Email preferences
+      </h2>
+      <div className='flex items-start justify-between gap-4 border-b border-gray-100 py-5'>
+        <div>
+          <div className='font-semibold text-gray-900'>Design offers by email</div>
+          <div className='mt-0.5 text-sm text-gray-500'>
+            New designs, member deals and occasional discounts.
+          </div>
         </div>
+        <Switch
+          aria-label='Design offers by email'
+          isSelected={on}
+          isDisabled={saving}
+          onValueChange={change}
+        />
       </div>
-      <Switch
-        aria-label='Design offers by email'
-        isSelected={on}
-        isDisabled={saving}
-        onValueChange={change}
-      />
-    </div>
+      <p className='pt-4 text-xs text-gray-500'>
+        Receipts and account emails are sent either way.
+      </p>
+    </section>
   );
 }

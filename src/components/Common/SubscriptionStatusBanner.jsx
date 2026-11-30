@@ -2,6 +2,7 @@
 
 import { useUserInfoQuery } from '@/lib/redux/common/user/userInfoSlice';
 import { formatDate } from '@/utils/functions/page';
+import { accountHref } from '@/lib/utils/accountTabs';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -57,7 +58,7 @@ export default function SubscriptionStatusBanner({ onDismiss }) {
 
         <div className='flex shrink-0 items-center gap-2'>
           <button
-            onClick={() => router.push('/user/my-plan')}
+            onClick={() => router.push(accountHref('my-plan'))}
             className='rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-900 transition hover:bg-slate-100'
           >
             {ctaLabel}

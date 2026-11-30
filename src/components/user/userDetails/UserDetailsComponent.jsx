@@ -9,12 +9,16 @@ import {
   useUserInfoQuery,
 } from '@/lib/redux/common/user/userInfoSlice';
 import { filenameFromContentDisposition } from '@/utils/functions/page';
-import { Tab, Tabs } from '@heroui/react';
 import Cookies from 'js-cookie';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import MyCreditsPanel from '@/components/user/account/MyCreditsPanel';
+import MyPlanPanel from '@/components/user/account/MyPlanPanel';
+import MyOrdersList from '@/features/customOrders/MyOrdersList';
+import { accountHref, normalizeAccountTab } from '@/lib/utils/accountTabs';
+import AccountTabs from './AccountTabs';
 import ChangePasswordForm from './UserChangePasswordForm';
 import MarketingPreference from './MarketingPreference';
 import UserProfile from './UserProfile';
@@ -22,17 +26,27 @@ import UserProfile from './UserProfile';
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
 const DEFAULT_PAGE_SIZE = 20;
 
+/**
+ * The one account page. Every area is a tab: My Profile (profile, email
+ * preferences, password), My Plan, My Credits, My Custom Orders, Downloads,
+ * My Favourites. The open tab is ?tabName= in the URL; build links with
+ * accountHref() from lib/utils/accountTabs.
+ */
 export default function UserDetailsComponent({
-  defaultTab = 'account',
   // Set when a product page sends the user here because they already own that
   // design in that format. Seeds the filters so the row they came for is
   // already on screen — they only have to press its download button.
   defaultSearch = '',
   defaultFileType = '',
 }) {
-  const router = useRouter();
-  const [activeTab, setActiveTab] = useState(defaultTab);
-  const [isPlanNavigating, setIsPlanNavigating] = useState(false);
+  // The URL is the single source of truth for the open tab, so header-menu
+  // links, back/forward and refresh all agree with what is on screen.
+  const searchParams = useSearchParams();
+  const activeTab = normalizeAccountTab(searchParams.get('tabName'));
+  const selectTab = (key) => {
+    if (key === activeTab) return;
+    window.history.pushState(null, '', accountHref(key));
+  };
   const [loadingId, setLoadingId] = useState(null);
   // Set when a re-download finds the customer's original format no longer
   // exists, so they can pick a replacement instead of hitting a dead end.
@@ -112,9 +126,17 @@ export default function UserDetailsComponent({
   const favProducts = favoritesData?.data?.products ?? [];
   const favTotalPages = favMeta.totalPages ?? 1;
 
+  // A product page can send the user here (already mounted) with a new
+  // search; seed the filters again when it does.
   useEffect(() => {
-    if (defaultTab) setActiveTab(defaultTab);
-  }, [defaultTab]);
+    if (defaultSearch) {
+      setSearch(defaultSearch);
+      setDebouncedSearch(defaultSearch);
+    }
+  }, [defaultSearch]);
+  useEffect(() => {
+    if (defaultFileType) setFilterType(defaultFileType.toLowerCase());
+  }, [defaultFileType]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -619,136 +641,41 @@ export default function UserDetailsComponent({
   ]);
 
   return (
-    <div className='py-6 sm:py-8 md:py-10'>
-      {/* overflow-x-auto allows horizontal scroll when tabs exceed viewport on narrow phones.
-          justify-center inside an overflow container traps the start of the content out of
-          reach on touch devices, so we left-align and let users scroll naturally. */}
-      <div className='w-full overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0'>
-        <Tabs
-          aria-label='User Tabs'
-          selectedKey={activeTab}
-          onSelectionChange={(key) => {
-            if (key === 'my-plan') {
-              setIsPlanNavigating(true);
-              router.push('/user/my-plan');
-              return;
-            }
-            setActiveTab(key);
-          }}
-          color='secondary'
-          variant='bordered'
-          size='sm'
-          placement='top'
-          className='flex-nowrap min-w-max'
-        >
-          {/* Account */}
-          <Tab
-            key='account'
-            title={
-              <div
-                className={`flex items-center gap-1 sm:gap-2 px-1 sm:px-2 ${
-                  activeTab === 'account' ? 'text-white' : 'text-black'
-                }`}
-              >
-                <i className='ri-account-circle-fill text-base sm:text-lg md:text-xl' />
-                <span className='text-[11px] sm:text-sm md:text-base whitespace-nowrap'>
-                  <span className='sm:inline hidden'>Account</span>
-                  <span className='sm:hidden'>Acc</span>
-                </span>
-              </div>
-            }
-          />
+    <div className='mx-auto max-w-7xl py-6 sm:py-8 md:py-10'>
+      <header className='mb-5'>
+        <h1 className='text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl'>
+          Account settings
+        </h1>
+        <p className='mt-1 text-gray-500'>Manage your profile and preferences.</p>
+      </header>
 
-          {/* My Plan — navigates away on click */}
-          <Tab
-            key='my-plan'
-            title={
-              <div className='flex items-center gap-1 sm:gap-2 px-1 sm:px-2 text-black'>
-                {isPlanNavigating ? (
-                  <span className='w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin' />
-                ) : (
-                  <i className='ri-vip-crown-fill text-base sm:text-lg md:text-xl' />
-                )}
-                <span className='text-[11px] sm:text-sm md:text-base whitespace-nowrap'>
-                  {isPlanNavigating ? (
-                    <span className='hidden sm:inline'>Loading...</span>
-                  ) : (
-                    <>
-                      <span className='hidden sm:inline'>My Plan</span>
-                      <span className='sm:hidden'>Plan</span>
-                    </>
-                  )}
-                </span>
-              </div>
-            }
-          />
+      <AccountTabs activeTab={activeTab} onSelect={selectTab} />
 
-          {/* Downloads */}
-          <Tab
-            key='downloads'
-            title={
-              <div
-                className={`flex items-center gap-1 sm:gap-2 px-1 sm:px-2 ${
-                  activeTab === 'downloads' ? 'text-white' : 'text-black'
-                }`}
-              >
-                <i className='ri-download-fill text-base sm:text-lg md:text-xl' />
-                <span className='text-[11px] sm:text-sm md:text-base whitespace-nowrap'>
-                  <span className='hidden sm:inline'>Downloads</span>
-                  <span className='sm:hidden'>Down</span>
-                </span>
-              </div>
-            }
-          />
-
-          {/* Favourites */}
-          <Tab
-            key='favourites'
-            title={
-              <div
-                className={`flex items-center gap-1 sm:gap-2 px-1 sm:px-2 ${
-                  activeTab === 'favourites' ? 'text-white' : 'text-black'
-                }`}
-              >
-                <i className='ri-heart-fill text-base sm:text-lg md:text-xl' />
-                <span className='text-[11px] sm:text-sm md:text-base whitespace-nowrap'>
-                  <span className='hidden sm:inline'>My Favourites</span>
-                  <span className='sm:hidden'>Favs</span>
-                </span>
-              </div>
-            }
-          />
-
-          {/* Password */}
-          <Tab
-            key='password'
-            title={
-              <div
-                className={`flex items-center gap-1 sm:gap-2 px-1 sm:px-2 ${
-                  activeTab === 'password' ? 'text-white' : 'text-black'
-                }`}
-              >
-                <i className='ri-lock-password-fill text-base sm:text-lg md:text-xl' />
-                <span className='text-[11px] sm:text-sm md:text-base whitespace-nowrap'>
-                  <span className='hidden sm:inline'>Change Password</span>
-                  <span className='sm:hidden'>Pass</span>
-                </span>
-              </div>
-            }
-          />
-        </Tabs>
-      </div>
-
-      {/* Content */}
-      <div className='w-full px-3 sm:px-6 mt-4 sm:mt-6'>
+      {/* Content. Only the open tab is mounted, so each area loads its data
+          when it is first opened, not all at once with the page. */}
+      <div className='mt-6'>
         {activeTab === 'account' && (
-          <>
+          <div className='mx-auto max-w-4xl space-y-6'>
             <UserProfile />
             <MarketingPreference />
-          </>
+            <ChangePasswordForm />
+          </div>
+        )}
+        {activeTab === 'my-plan' && <MyPlanPanel />}
+        {activeTab === 'credits' && (
+          <div className='mx-auto max-w-5xl'>
+            <MyCreditsPanel />
+          </div>
+        )}
+        {activeTab === 'custom-orders' && (
+          <div className='mx-auto max-w-3xl'>
+            <h2 className='mb-6 text-2xl font-bold text-gray-900'>
+              My Custom Orders
+            </h2>
+            <MyOrdersList />
+          </div>
         )}
         {activeTab === 'downloads' && renderDownloadTab}
-        {activeTab === 'password' && <ChangePasswordForm />}
         {activeTab === 'favourites' && (
           <div>
             {/* Toolbar: search, tier chips, sort. The chip counts come from the

@@ -4,6 +4,7 @@ import UpgradePlanPicker, {
   upgradePlans,
 } from '@/components/Common/UpgradePlanPicker';
 import { useDownloadReset } from '@/lib/hooks/useDownloadReset';
+import { accountHref } from '@/lib/utils/accountTabs';
 import { formatDesignCount, useUpgradeOffer } from '@/lib/hooks/useUpgradeOffer';
 import { useUserInfoQuery } from '@/lib/redux/common/user/userInfoSlice';
 import {
@@ -20,7 +21,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-export default function MyPlanPage() {
+/** "My Plan" tab of the account page (was the /user/my-plan page). */
+export default function MyPlanPanel() {
   const { data: userInfoData, isLoading: userLoading } = useUserInfoQuery();
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [error, setError] = useState(null);
@@ -166,7 +168,9 @@ export default function MyPlanPage() {
       const token = Cookies.get('token');
 
       if (!token) {
-        router.push('/auth/login?pathName=/user/myplan');
+        router.push(
+          `/auth/login?pathName=${encodeURIComponent(accountHref('my-plan'))}`,
+        );
         return;
       }
 
@@ -206,7 +210,7 @@ export default function MyPlanPage() {
   // ─── Loading ──────────────────────────────────────
   if (userLoading) {
     return (
-      <div className='min-h-screen flex items-center justify-center bg-slate-50'>
+      <div className='flex min-h-[320px] items-center justify-center'>
         <div className='flex flex-col items-center gap-4'>
           <div className='w-10 h-10 border-[3px] border-violet-500 border-t-transparent rounded-full animate-spin' />
           <p className='text-slate-400 text-sm'>Loading your plan...</p>
@@ -216,14 +220,14 @@ export default function MyPlanPage() {
   }
 
   return (
-    <div className='min-h-screen'>
+    <div>
       {/* ── FREE USER BLOCK ─────────────────────────────────────────────────── */}
       {isFreeUser && (
         <div className='max-w-5xl mx-auto px-6 mt-6 space-y-6'>
           {/* Credits deliberately do NOT appear on this page. A plan and a
               credit wallet are different products with different rules, and
-              mixing them here muddled both. Credits live at /user/credits,
-              reachable from the account menu whenever someone holds them. */}
+              mixing them here muddled both. Credits have their own tab
+              (My Credits) on this account page. */}
 
           {/* A lapsed subscriber lands here too. Without this they'd simply see
               the free-plan view with no explanation of where their plan went. */}
@@ -374,7 +378,7 @@ export default function MyPlanPage() {
         <>
           {/* ── HERO ── */}
           <div
-            className={`bg-gradient-to-br ${
+            className={`overflow-hidden rounded-3xl bg-gradient-to-br ${
               isCancelled
                 ? 'from-orange-500 via-orange-600 to-red-700'
                 : 'from-violet-600 via-violet-700 to-indigo-800'
@@ -458,9 +462,9 @@ export default function MyPlanPage() {
                             : 'Active Plan'}
                       </span>
                     </div>
-                    <h1 className='text-2xl md:text-3xl font-extrabold text-white tracking-tight'>
+                    <h2 className='text-2xl md:text-3xl font-extrabold text-white tracking-tight'>
                       {plan?.name ?? 'My Plan'}
-                    </h1>
+                    </h2>
                     <p
                       className={`text-sm mt-1 ${isCancelled ? 'text-orange-200' : 'text-violet-300'}`}
                     >
@@ -949,7 +953,7 @@ export default function MyPlanPage() {
                       },
                       {
                         label: 'Download History',
-                        path: '/user/user-details?tabName=downloads',
+                        path: accountHref('downloads'),
                         icon: '📥',
                         color: 'text-emerald-600',
                       },

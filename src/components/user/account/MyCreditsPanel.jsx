@@ -3,6 +3,7 @@
 import CreditPackList from '@/components/Common/CreditPackList';
 import { ErrorToast } from '@/components/Common/ErrorToast';
 import { openInvoice } from '@/features/admin/invoice';
+import { accountHref } from '@/lib/utils/accountTabs';
 import Cookies from 'js-cookie';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -24,7 +25,9 @@ const money = (cents, currency = 'USD') => {
 
 const apiBase = () => process.env.NEXT_PUBLIC_BASE_API_URL_PROD;
 
-export default function MyCreditsPage() {
+/** "My Credits" tab of the account page (was the /user/credits page). The
+ *  Creem return (?checkout=success) is redirected here with its query kept. */
+export default function MyCreditsPanel() {
   const [data, setData] = useState(null);
   const [invoices, setInvoices] = useState([]);
   const [customer, setCustomer] = useState(null);
@@ -157,7 +160,7 @@ export default function MyCreditsPage() {
 
   if (loading && !data) {
     return (
-      <div className='mx-auto max-w-5xl px-6 py-10'>
+      <div className='py-10'>
         <p className='text-sm text-gray-500'>Loading your credits…</p>
       </div>
     );
@@ -165,7 +168,7 @@ export default function MyCreditsPage() {
 
   if (error && !data) {
     return (
-      <div className='mx-auto max-w-5xl px-6 py-10'>
+      <div className='py-10'>
         <div className='rounded-2xl bg-white p-4 shadow-sm sm:p-6'>
           <p className='text-sm font-semibold text-gray-900'>{error}</p>
           <button
@@ -191,20 +194,12 @@ export default function MyCreditsPage() {
   const cardPayments = purchases.filter((p) => p.channel === 'card');
 
   return (
-    <div className='container space-y-6 px-4 py-8 sm:px-6'>
-      <div className='flex flex-wrap items-end justify-between gap-4'>
-        <div>
-          <h1 className='text-2xl font-bold text-gray-900'>My download credits</h1>
-          <p className='mt-1 text-sm text-gray-500'>
-            One credit takes one premium design. Free designs never use a credit.
-          </p>
-        </div>
-        <Link
-          href='/user/my-plan'
-          className='text-sm text-gray-600 underline underline-offset-4 hover:text-black'
-        >
-          Back to my plan
-        </Link>
+    <div className='space-y-6'>
+      <div>
+        <h2 className='text-2xl font-bold text-gray-900'>My download credits</h2>
+        <p className='mt-1 text-sm text-gray-500'>
+          One credit takes one premium design. Free designs never use a credit.
+        </p>
       </div>
 
       {justPaid && (
@@ -557,7 +552,7 @@ export default function MyCreditsPage() {
           <p className='pb-4 text-center text-xs text-gray-500'>
             Everything you download stays yours — you can re-download it any
             time from{' '}
-            <Link href='/user/user-details' className='underline'>
+            <Link href={accountHref('downloads')} className='underline'>
               your downloads
             </Link>
             , free, even after your credits run out.

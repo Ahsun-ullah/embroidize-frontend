@@ -8,13 +8,14 @@ import { windowPhrase } from '@/lib/apis/public/siteConfig';
 import { useDownloadReset } from '@/lib/hooks/useDownloadReset';
 import { formatDesignCount, useUpgradeOffer } from '@/lib/hooks/useUpgradeOffer';
 import { formatResetTime } from '@/utils/functions/page';
-import { Download, X } from 'lucide-react';
+import { Clock, Download, X } from 'lucide-react';
 import OfferCheckoutButton from '@/components/Common/Offer/OfferCheckoutButton';
 import { useOfferAudience } from '@/components/Common/Offer/useOfferAudience';
 import { useCurrentOffer } from '@/lib/hooks/useCurrentOffer';
 import { endsLabel, offerLine } from '@/lib/offers/format';
 import { offerSurfaceStyle } from '@/lib/offers/theme';
 import Image from 'next/image';
+import { accountHref } from '@/lib/utils/accountTabs';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
@@ -124,15 +125,17 @@ function DownloadLimitModal({ limitModalData = {}, product, onClose }) {
       'Your daily downloads refill automatically. Everything you already downloaded is still available to re-download.';
   }
 
-  const footerText = isFree
-    ? resetLabel
-      ? `Free downloads reset ${resetLabel}`
-      : `Free downloads reset every ${windowEvery}`
-    : isPeriod
-      ? 'Downloads reset with your next billing period'
-      : resetLabel
-        ? `Downloads reset ${resetLabel}`
-        : 'Downloads reset at midnight (UTC)';
+  // "Free downloads reset" + "tomorrow at 2:12 AM" (bold). The time is only
+  // known once mounted (locale formatting); until then a window-based line.
+  const resetLead = isFree ? 'Free downloads reset' : 'Downloads reset';
+  const resetWhen = isPeriod
+    ? 'with your next billing period'
+    : resetLabel ||
+      (isFree ? `every ${windowEvery}` : 'at midnight (UTC)');
+  const resetWhenIsTime = !isPeriod && !!resetLabel;
+  // Free users get the short version of the pop-up: the plans say the rest.
+  // Lapsed and capped subscribers keep the sentence — it carries real news.
+  const showSubtitle = !isFree || isExpired;
 
   useEffect(() => {
     const onKeyDown = (e) => e.key === 'Escape' && onClose?.();
@@ -159,10 +162,10 @@ function DownloadLimitModal({ limitModalData = {}, product, onClose }) {
         role='dialog'
         aria-modal='true'
         aria-labelledby='dl-title'
-        aria-describedby='dl-desc'
+        aria-describedby={showSubtitle ? 'dl-desc' : undefined}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className='relative max-h-[95vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl outline-none animate-fade-in sm:p-6'
+        className='relative max-h-[95vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl outline-none animate-fade-in sm:p-7'
       >
         <button
           type='button'
@@ -173,39 +176,59 @@ function DownloadLimitModal({ limitModalData = {}, product, onClose }) {
           <X className='h-4 w-4' aria-hidden />
         </button>
 
-        {/* ── The design they tried to download ── */}
-        {product?.imageUrl && (
-          <div className='relative mb-4 aspect-[16/7] w-full overflow-hidden rounded-2xl bg-pink-50'>
-            <Image
-              src={product.imageUrl}
-              alt={product.name || 'Embroidery design'}
-              fill
-              sizes='(max-width: 480px) 100vw, 420px'
-              className='object-contain p-2'
-              unoptimized
-            />
-          </div>
-        )}
-
-        {/* ── Header ── */}
-        <div className='text-center'>
-          <span className='inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600'>
-            <Download className='h-3.5 w-3.5' aria-hidden />
-            {pill}
-          </span>
+        {/* ── Top: the design they tried to download + the promise ── */}
+        <div
+          className={`mt-7 flex items-center gap-4 rounded-2xl bg-pink-50 p-3 sm:gap-5 ${
+            product?.imageUrl ? '' : 'justify-center px-5 py-6 text-center'
+          }`}
+        >
+          {product?.imageUrl && (
+            <div className='relative aspect-square w-[44%] shrink-0 overflow-hidden rounded-xl bg-white'>
+              <Image
+                src={product.imageUrl}
+                alt={product.name || 'Embroidery design'}
+                fill
+                sizes='(max-width: 640px) 45vw, 250px'
+                className='object-contain p-1.5'
+                unoptimized
+              />
+            </div>
+          )}
           <h2
             id='dl-title'
-            className='mt-3 text-2xl font-extrabold leading-tight tracking-tight text-slate-900'
+            className='pr-8 text-[22px] font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[26px]'
           >
             {title}
           </h2>
+        </div>
+
+        {/* ── Where they stand: what is used up, and when it comes back ── */}
+        <div className='mt-4 space-y-1.5 rounded-2xl border border-pink-200 bg-pink-50/40 px-4 py-3'>
+          <p className='flex items-center gap-2.5 text-[15px] font-bold text-slate-900'>
+            <Download className='h-[18px] w-[18px] shrink-0' aria-hidden />
+            {pill}
+          </p>
+          <p className='flex items-center gap-2.5 text-sm font-semibold text-pink-600'>
+            <Clock className='h-[18px] w-[18px] shrink-0' aria-hidden />
+            <span>
+              {resetLead}{' '}
+              {resetWhenIsTime ? (
+                <strong className='font-extrabold'>{resetWhen}</strong>
+              ) : (
+                resetWhen
+              )}
+            </span>
+          </p>
+        </div>
+
+        {showSubtitle && (
           <p
             id='dl-desc'
-            className='mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-500'
+            className='mt-3 text-sm leading-relaxed text-slate-500'
           >
             {subtitle}
           </p>
-        </div>
+        )}
 
         {/* ── Live offer line (Offers & Campaigns → "Download-limit pop-up") ── */}
         {isFree && liveOffer && audience.ready && audience.canBuy && (
@@ -242,7 +265,7 @@ function DownloadLimitModal({ limitModalData = {}, product, onClose }) {
               type='button'
               onClick={() => {
                 onClose?.();
-                router.push('/user/my-plan');
+                router.push(accountHref('my-plan'));
               }}
               className='flex h-12 w-full items-center justify-center rounded-xl bg-slate-900 text-[15px] font-semibold text-white transition hover:bg-black'
             >
@@ -252,8 +275,7 @@ function DownloadLimitModal({ limitModalData = {}, product, onClose }) {
         </div>
 
         {/* ── Footer ── */}
-        <div className='mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500'>
-          <span>{footerText}</span>
+        <div className='mt-5 flex justify-end border-t border-slate-100 pt-4 text-sm'>
           <button
             type='button'
             onClick={onClose}
