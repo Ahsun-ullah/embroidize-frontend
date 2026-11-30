@@ -12,6 +12,8 @@ import { caveat, inter, poppins } from '@/fonts/landingFonts';
 import Image from 'next/image';
 import Link from 'next/link';
 import { cache, Suspense } from 'react';
+import LiveDesignCount from '@/components/Common/LiveDesignCount';
+import { getMixedGalleryDesigns } from '@/lib/apis/public/landingGallery';
 import EmbroiderySubscriptionStickyCta from './EmbroiderySubscriptionStickyCta';
 import './landing.css';
 
@@ -279,43 +281,39 @@ async function ReviewsSection() {
   );
 }
 
-// "See What You Can Create". 2400×1600 design images on the CDN host — never
-// the Spaces origin, which took 35-94s per image on the holiday page.
-const CDN = 'https://embroidize-assets.nyc3.cdn.digitaloceanspaces.com';
-// Ordered so no two neighbours are the same kind of design: the first eight
-// were all florals and insects, which showed breadth the catalogue actually
-// has none of on screen. Animals, holiday and seasonal designs are dealt
-// through them. Every file is 2400x1600 or 1280x853 — 3:2 either way, so the
-// tiles crop nothing.
-const GALLERY_IMAGES = [
-  { src: `${CDN}/1757579307803.jpg`, alt: 'Cute Baby Highland Cow' },
-  { src: `${CDN}/1781583491165.png`, alt: 'Hummingbird Floral' },
-  {
-    src: `${CDN}/1760157034116.png`,
-    alt: 'Happy Halloween Witch with Broom and Bats',
-  },
-  { src: `${CDN}/1759667724249.png`, alt: 'Row of Embroidered Strawberries' },
-  { src: `${CDN}/1757723995277.jpg`, alt: 'Adorable Baby Giraffe' },
-  { src: `${CDN}/1781507724872.png`, alt: 'Japanese Cherry Blossom' },
-  { src: `${CDN}/1766552048650.png`, alt: 'Winter Reindeer with Snowflakes' },
-  { src: `${CDN}/1783596988670.png`, alt: 'Happy Duckling Splash' },
-  {
-    src: `${CDN}/1769079645586.png`,
-    alt: 'Autumn Gnome with Pumpkin and Fall Leaves',
-  },
-  { src: `${CDN}/1780826186614.png`, alt: 'Bumble Bee Floral' },
-  { src: `${CDN}/1759035819567.png`, alt: 'Funny Chicken Peeking Over a Post' },
-  { src: `${CDN}/1759815185512.png`, alt: 'Vintage Peony Floral Bouquet' },
-  { src: `${CDN}/1756000078765.png`, alt: 'Cute Reindeer with Santa Hat' },
-  { src: `${CDN}/1780402659954.png`, alt: 'Butterflies in Wildflower Meadow' },
-  { src: `${CDN}/1760241448221.png`, alt: 'Whimsical Lantern Gnome' },
-  { src: `${CDN}/1770805209673.png`, alt: 'Bees in Lavender Garden' },
-  {
-    src: `${CDN}/1755757309888.png`,
-    alt: 'Reindeer Face with Antlers and Bow',
-  },
-  { src: `${CDN}/1787815572919.png`, alt: 'White Daisy Flower Cluster' },
-];
+/* ══ SEE WHAT YOU CAN CREATE ═════════════════════════════════════════════
+   18 LIVE designs from the real catalogue instead of a typed list of image
+   URLs: the top 3 popular designs from each of six themes, dealt round-robin
+   so no two neighbouring tiles are the same kind of design (the job the
+   hand-ordered list used to do). New uploads rotate in on their own.
+   ════════════════════════════════════════════════════════════════════════ */
+const GALLERY_THEMES = [
+  'animals-wildlife-embroidery-designs',
+  'floral-botanical-embroidery-designs',
+  'holiday-celebration-embroidery-designs',
+  'kids-babies-embroidery-designs',
+  'food-drink-embroidery-designs',
+  'home-living-embroidery-designs',
+].map((category) => ({ category, sort: 'popular' }));
+
+async function LiveGallery() {
+  const designs = await getMixedGalleryDesigns(GALLERY_THEMES, 3, 18);
+  if (designs.length === 0) return null;
+  return (
+    <div className='gallery'>
+      {designs.map((img) => (
+        <Image
+          key={img.id}
+          src={img.src}
+          alt={img.alt}
+          width={340}
+          height={227}
+          sizes='(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 180px'
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function EmbroiderySubscriptionPage() {
   return (
@@ -851,12 +849,14 @@ export default function EmbroiderySubscriptionPage() {
           <div className='wrap grows__wrap'>
             <div className='grows__copy'>
               <p className='grows__pill'>Updated Daily</p>
-              <h2>New Designs Every Day. 18,000+ Ready to Stitch.</h2>
+              <h2>New Designs Every Day. <Suspense fallback='Thousands'><LiveDesignCount fallback='Thousands' /></Suspense> Ready to Stitch.</h2>
               <p className='grows__lede'>
                 We upload fresh embroidery designs every day based on
                 what&apos;s trending and what embroiderers are asking for — and
                 every one is included in your subscription. Plus instant access
-                to 18,000+ designs across every category.
+                to{' '}
+                <Suspense fallback='thousands of'><LiveDesignCount fallback='thousands of' /></Suspense>{' '}
+                designs across every category.
               </p>
               <a className='btn grows__btn' href='#pricing'>
                 View Plans{' '}
@@ -886,7 +886,7 @@ export default function EmbroiderySubscriptionPage() {
                   </svg>
                 </span>
                 <div>
-                  <p className='grows__big'>18,000+</p>
+                  <p className='grows__big'><Suspense fallback='Thousands'><LiveDesignCount fallback='Thousands' /></Suspense></p>
                   <p className='grows__small'>Designs across all categories</p>
                 </div>
               </article>
@@ -922,18 +922,9 @@ export default function EmbroiderySubscriptionPage() {
                 and small-business embroidery.
               </p>
             </div>
-            <div className='gallery'>
-              {GALLERY_IMAGES.map((img) => (
-                <Image
-                  key={img.src}
-                  src={img.src}
-                  alt={img.alt}
-                  width={340}
-                  height={227}
-                  sizes='(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 180px'
-                />
-              ))}
-            </div>
+            <Suspense fallback={<div style={{ minHeight: '360px' }} />}>
+              <LiveGallery />
+            </Suspense>
             <div className='cta-row'>
               <Link className='btn btn--primary' href='/subscriptions'>
                 Browse Subscription Plans{' '}

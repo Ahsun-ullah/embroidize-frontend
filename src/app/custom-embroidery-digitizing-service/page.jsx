@@ -2,15 +2,28 @@ import CustomOrderForm from '@/components/Common/CustomOrderForm';
 import Footer from '@/components/user/HomePage/Footer';
 import Header from '@/components/user/HomePage/Header';
 import { getCustomOrderReviews } from '@/lib/apis/public/customOrderReviews';
+import { getSiteConfig } from '@/lib/apis/public/siteConfig';
+import { countClaim } from '@/lib/utils/countClaim';
 import Image from 'next/image';
 import Link from 'next/link';
+import { cache } from 'react';
+
+// "Trusted by N+ customers" is the live number of distinct customers who have
+// PAID for a custom order (backend site-config), rounded down. It replaces a
+// typed "1,000+ businesses" that had no source. Null = the claim is left out.
+// cache(): metadata and the page share one request per render.
+const getCustomerClaim = cache(async () =>
+  countClaim((await getSiteConfig()).customOrderCustomers),
+);
 
 export async function generateMetadata() {
+  const customers = await getCustomerClaim();
   return {
     title:
       'Custom Embroidery Digitizing Service | Starting at $5 | Fast Turnaround',
-    description:
-      'Professional custom embroidery digitizing service starting at $5. Get machine-ready DST, PES, JEF files with 1-24 hour delivery. 100% manual digitizing, unlimited revisions, trusted by 1,000+ businesses.',
+    description: `Professional custom embroidery digitizing service starting at $5. Get machine-ready DST, PES, JEF files with 1-24 hour delivery. 100% manual digitizing, unlimited revisions${
+      customers ? `, trusted by ${customers} customers` : ''
+    }.`,
     robots: 'index,follow',
     alternates: {
       canonical:
@@ -107,10 +120,21 @@ const pricing = [
   { type: 'Rush delivery (<2 hrs)', price: '+$5' },
 ];
 
-const whyChoose = [
+// The pricing table above is the ONE place prices are written: the FAQ answer
+// below is built from it, so the two can never quote different numbers again
+// (the FAQ used to say $5–$10 / $10–$20 against a table of $5 / $10–$15).
+const pricingSentence = pricing
+  .map((p) => `${p.type}: ${p.price}`)
+  .join('; ');
+
+// The trust card carries the live customer count; it is left out entirely
+// when that count is unknown rather than falling back to a typed number.
+const buildWhyChoose = (customers) => [
   { icon: '🖐️', title: '100% Human Digitizing', text: 'Every file is created by a real expert, not software. Auto-digitizing produces files that cause thread breaks, puckering, and poor stitch quality. Manual digitizing delivers dramatically better results.' },
   { icon: '⚡', title: '1–24 Hour Turnaround', text: 'Most standard designs are delivered within a few hours. Rush orders are welcome for urgent projects.' },
-  { icon: '🏭', title: 'Trusted by 1,000+ Businesses', text: 'From small embroidery shops to promotional product companies, uniform suppliers, and fashion brands worldwide.' },
+  ...(customers
+    ? [{ icon: '🏭', title: `Trusted by ${customers} Customers`, text: 'From small embroidery shops to promotional product companies, uniform suppliers, and fashion brands worldwide.' }]
+    : []),
   { icon: '🔄', title: 'Unlimited Free Revisions', text: 'We don’t mark a job complete until the file performs perfectly on your machine. Revisions are always free.' },
   { icon: '🎯', title: 'Optimized for Your Machine & Fabric', text: 'Tell us your machine and your fabric. We optimize stitch angle, density, and underlay specifically for that combination.' },
   { icon: '🔒', title: 'Your Designs Stay Private', text: 'Your artwork is never shared, resold, or used for any other purpose. Complete confidentiality, always.' },
@@ -119,7 +143,7 @@ const whyChoose = [
 const faqs = [
   { q: 'What file formats do you deliver?', a: 'We deliver in any format your machine requires — DST, PES, JEF, VP3, HUS, EMB, EXP, XXX, and more. Just tell us your machine brand and we’ll provide the right format. Need multiple formats for the same design? We offer additional formats at a small extra charge.' },
   { q: 'How long does embroidery digitizing take?', a: 'Most standard designs are delivered within 1–24 hours. Simple logos and text often come back within 1–4 hours. Complex crests, detailed patches, or designs with many color changes may take up to 24 hours. Rush delivery is available if you need it faster.' },
-  { q: 'How much does embroidery digitizing cost?', a: 'Pricing starts at $5 for simple designs. Simple logos and text are $5–$10. Medium complexity is $10–$20. Complex crests, patches, 3D puff, and appliqué start at $20. Revisions are always free.' },
+  { q: 'How much does embroidery digitizing cost?', a: `Pricing starts at ${pricing[0].price} for simple designs. ${pricingSentence}. Revisions are always free.` },
   { q: 'What image formats can I send you?', a: 'We accept JPG, PNG, PDF, AI (Adobe Illustrator), EPS, CDR (CorelDRAW), SVG, and PSD. We can also work from a clear photo of a physical design.' },
   { q: 'Do you use auto-digitizing software?', a: 'No. Every design is digitized manually by a trained human digitizer. Auto-digitizing tools produce files that cause thread breaks, puckering, and poor small-text legibility. Manual digitizing delivers far better results on the machine.' },
   { q: 'What if I need revisions?', a: 'Revisions are free and unlimited. If the file needs resizing, color adjustments, density changes, or any other tweak — just ask. We revise until the file is exactly right.' },
@@ -164,19 +188,12 @@ const SectionTitle = ({ children, sub }) => (
   </div>
 );
 
-function Testimonial({ quote, author, role }) {
-  return (
-    <figure className='rounded-xl border-2 border-slate-200 bg-white p-6 shadow-md transition hover:shadow-lg'>
-      <blockquote className='text-base text-slate-800 sm:text-lg'>&ldquo;{quote}&rdquo;</blockquote>
-      <figcaption className='mt-4 text-sm font-semibold text-slate-600 sm:text-base'>
-        — {author}, <span className='font-normal'>{role}</span>
-      </figcaption>
-    </figure>
-  );
-}
-
 export default async function CustomEmbroideryOrderPage() {
-  const orderReviews = await getCustomOrderReviews(15);
+  const [orderReviews, customers] = await Promise.all([
+    getCustomOrderReviews(15),
+    getCustomerClaim(),
+  ]);
+  const whyChoose = buildWhyChoose(customers);
   return (
     <>
       <Header />
@@ -210,7 +227,7 @@ export default async function CustomEmbroideryOrderPage() {
                   Start Custom Embroidery Order
                 </Link>
                 <p className='text-xs font-semibold uppercase tracking-wider text-slate-500 sm:text-sm'>
-                  Trusted by 1,000+ businesses • 100% Satisfaction Guarantee • Unlimited Free Revisions
+                  {customers ? `Trusted by ${customers} customers • ` : ''}100% Satisfaction Guarantee • Unlimited Free Revisions
                 </p>
               </div>
             </div>
@@ -431,23 +448,9 @@ export default async function CustomEmbroideryOrderPage() {
           </div>
         </section>
 
-        {/* ── TESTIMONIALS ── */}
-        <section className='bg-white py-12 lg:py-16'>
-          <div className='mx-auto max-w-7xl px-4 sm:px-6 lg:px-8'>
-            <SectionTitle sub='Trusted by embroidery shop owners and independent designers worldwide for premium digitizing.'>
-              What Our Clients Say
-            </SectionTitle>
-            <div className='mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3'>
-              <Testimonial quote='The digitizing quality is exceptional. Even the most intricate small details in our floral designs come out perfectly on the first run.' author='Sarah Jenkins' role='Boutique Shop Owner' />
-              <Testimonial quote='Incredible turnaround time. I uploaded a custom logo at night and had a production-ready file in my inbox by morning. Highly recommend.' author='Michael Chen' role='Custom Apparel Designer' />
-              <Testimonial quote="I've used many digitizing services, but Embroidize's attention to stitch density and pathing is unmatched. No thread breaks at all." author='Elena Rodriguez' role='Industrial Embroidery Lab' />
-              <Testimonial quote="The 'before and after' comparisons on their site are exactly what you get. They know how to translate complex gradients into stitches." author='David Thompson' role='Freelance Graphic Artist' />
-              <Testimonial quote='Their customer support is fantastic. They helped me adjust a file for a specific fabric type without any extra hassle.' author='Amanda Foster' role='Home Decor Specialist' />
-              <Testimonial quote='Finally a service that understands commercial embroidery standards. Files are clean, efficient, and ready for high-volume production.' author='Robert Miller' role='Textile Manufacturer' />
-            </div>
-          </div>
-        </section>
-
+        {/* The "What Our Clients Say" block of six invented testimonials
+            (no such customers exist) was removed 2026-11-30. Only the real
+            reviews below, from the custom-order review table, are shown. */}
         {/* ── REAL CUSTOMER REVIEWS (latest 15) ── */}
         {orderReviews.length > 0 && (
           <section className='bg-slate-50 py-12 lg:py-16'>

@@ -2,7 +2,6 @@
 
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GALLERY_CATEGORIES } from './galleryCategories';
 
 const AUTO_MS = 3000;
 // After a visitor picks a category (tab, arrow, dot, swipe or a card's
@@ -17,9 +16,12 @@ const SWIPE_PX = 40;
  * The cards above link to #gallery-<id>. Those ids are zero-height anchors
  * rendered by the page (so the links still scroll without JS); this component
  * picks up the id from the click or the URL hash and opens that slide.
+ *
+ * `categories` come from loadGallery.js: live designs from the catalogue,
+ * each { id, label, images: [{ id, src, alt, href }] }.
  */
-export default function HolidayGallerySlider() {
-  const count = GALLERY_CATEGORIES.length;
+export default function HolidayGallerySlider({ categories = [] }) {
+  const count = categories.length;
   const [index, setIndex] = useState(0);
   const [delay, setDelay] = useState(AUTO_MS);
   // Autoplay never pauses on hover or on mouse clicks — both used to, and a
@@ -47,7 +49,7 @@ export default function HolidayGallerySlider() {
   useEffect(() => {
     const openFromHash = (hash) => {
       const id = hash?.replace(/^#gallery-/, '');
-      const i = GALLERY_CATEGORIES.findIndex((c) => c.id === id);
+      const i = categories.findIndex((c) => c.id === id);
       if (i !== -1) goTo(i);
     };
 
@@ -67,7 +69,7 @@ export default function HolidayGallerySlider() {
       document.removeEventListener('click', onClick);
       window.removeEventListener('hashchange', onHash);
     };
-  }, [goTo]);
+  }, [goTo, categories]);
 
   useEffect(() => {
     const el = rootRef.current;
@@ -131,7 +133,7 @@ export default function HolidayGallerySlider() {
       }}
     >
       <div className='gslider__tabs'>
-        {GALLERY_CATEGORIES.map((c, i) => (
+        {categories.map((c, i) => (
           <button
             key={c.id}
             type='button'
@@ -152,7 +154,7 @@ export default function HolidayGallerySlider() {
         {/* Slides are stacked in one grid cell and crossfade; the tiles of
             the incoming slide rise in one after another (landing.css). */}
         <div className='gslider__track'>
-          {GALLERY_CATEGORIES.map((c, i) => (
+          {categories.map((c, i) => (
             <div
               key={c.id}
               className={`gslider__slide${i === index ? ' is-active' : ''}`}
@@ -165,7 +167,7 @@ export default function HolidayGallerySlider() {
               <div className='gallery'>
                 {c.images.slice(0, 12).map((img, n) => (
                   <Image
-                    key={img.src}
+                    key={img.id || img.src}
                     className='ph ph--sq'
                     src={img.src}
                     alt={img.alt}
@@ -200,7 +202,7 @@ export default function HolidayGallerySlider() {
           </svg>
         </button>
         <div className='gslider__dots'>
-          {GALLERY_CATEGORIES.map((c, i) => (
+          {categories.map((c, i) => (
             <button
               key={c.id}
               type='button'

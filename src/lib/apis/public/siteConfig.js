@@ -39,7 +39,13 @@ const UNKNOWN = {
   newBadgeDays: null,
   // Published catalogue size, for "this design + 18,000 more" copy.
   totalDesigns: null,
+  // Verified customer accounts, and distinct paying custom-order customers —
+  // the landing pages' social-proof numbers. Null = say no number.
+  totalMembers: null,
+  customOrderCustomers: null,
 };
+
+const positiveOrNull = (v) => (Number(v) > 0 ? Number(v) : null);
 
 export async function getSiteConfig() {
   try {
@@ -63,10 +69,9 @@ export async function getSiteConfig() {
       facebookGroupMembers: result?.data?.facebookGroupMembers ?? '',
       recentTabDays: result?.data?.recentTabDays ?? null,
       newBadgeDays: result?.data?.newBadgeDays ?? null,
-      totalDesigns:
-        Number(result?.data?.totalDesigns) > 0
-          ? Number(result.data.totalDesigns)
-          : null,
+      totalDesigns: positiveOrNull(result?.data?.totalDesigns),
+      totalMembers: positiveOrNull(result?.data?.totalMembers),
+      customOrderCustomers: positiveOrNull(result?.data?.customOrderCustomers),
     };
   } catch (error) {
     // Next signals "this route cannot be static" by THROWING out of the fetch.

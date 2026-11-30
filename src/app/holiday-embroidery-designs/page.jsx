@@ -10,9 +10,11 @@ import { caveat, inter, poppins } from '@/fonts/landingFonts';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import LiveDesignCount from '@/components/Common/LiveDesignCount';
 import HolidayGallerySlider from './HolidayGallerySlider';
 import LandingStickyCta from './LandingStickyCta';
 import { GALLERY_CATEGORIES, galleryHref } from './galleryCategories';
+import { loadGalleryCategories } from './loadGallery';
 import './landing.css';
 
 // Fonts are self-hosted from src/fonts (see landingFonts.js) and preloaded with
@@ -96,6 +98,51 @@ async function ReviewsSection() {
       </div>
     </section>
   );
+}
+
+/* ══ LIVE Q4 CATEGORIES ═════════════════════════════════════════════════
+   The cards and the slider below are filled from the real catalogue
+   (loadGallery.js → /public/product), not from typed image URLs. Each card's
+   picture is that category's top live design; a category with no published
+   designs drops out of both. One cached set of requests serves both.
+   ════════════════════════════════════════════════════════════════════════ */
+async function MomentCards() {
+  const categories = await loadGalleryCategories();
+  if (categories.length === 0) return null;
+  return (
+    <div className='grid g5'>
+      {categories.map((c) => (
+        <article className='cat' key={c.id}>
+          <Image
+            className='ph ph--43'
+            role='img'
+            src={c.images[0].src}
+            alt={c.images[0].alt}
+            width={340}
+            height={340}
+            style={{ objectFit: 'cover' }}
+          />
+          <div className='cat__body'>
+            <h3>
+              {c.title[0]}
+              <br />
+              {c.title[1]}
+            </h3>
+            <p>{c.text}</p>
+            <a className='btn btn--ghost btn--sm' href={galleryHref(c.id)}>
+              See These Designs
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+async function GallerySlider() {
+  const categories = await loadGalleryCategories();
+  if (categories.length === 0) return null;
+  return <HolidayGallerySlider categories={categories} />;
 }
 
 export default function HolidayEmbroideryDesignsPage() {
@@ -498,7 +545,7 @@ export default function HolidayEmbroideryDesignsPage() {
                     </svg>
                   </span>
                   <span>
-                    <b>18,000+</b>
+                    <b><Suspense fallback='Thousands'><LiveDesignCount fallback='Thousands' /></Suspense></b>
                     <span>Designs</span>
                   </span>
                 </li>
@@ -637,149 +684,9 @@ export default function HolidayEmbroideryDesignsPage() {
                 ideas for the busiest creative season of the year.
               </p>
             </div>
-            <div className='grid g5'>
-              <article className='cat'>
-                <Image
-                  className='ph ph--43'
-                  role='img'
-                  src='https://embroidize-assets.nyc3.cdn.digitaloceanspaces.com/1757575532567.jpg'
-                  alt='Cute Mummy, Pumpkin & Ghost'
-                  width={340}
-                  height={340}
-                  style={{ objectFit: 'cover' }}
-                />
-                <div className='cat__body'>
-                  <h3>
-                    Halloween
-                    <br />
-                    Embroidery
-                  </h3>
-                  <p>
-                    Pumpkins, ghosts, witches, spooky sayings, trick-or-treat
-                    designs and more.
-                  </p>
-                  <a
-                    className='btn btn--ghost btn--sm'
-                    href={galleryHref('halloween')}
-                  >
-                    See These Designs
-                  </a>
-                </div>
-              </article>
-              <article className='cat'>
-                <Image
-                  className='ph ph--43'
-                  role='img'
-                  src='https://embroidize-assets.nyc3.cdn.digitaloceanspaces.com/1761195496051.png'
-                  alt='Thankful Pumpkin'
-                  width={340}
-                  height={340}
-                  style={{ objectFit: 'cover' }}
-                />
-                <div className='cat__body'>
-                  <h3>
-                    Fall &amp; Thanksgiving
-                    <br />
-                    Designs
-                  </h3>
-                  <p>
-                    Autumn leaves, gratitude sayings, turkeys, harvest themes
-                    and more.
-                  </p>
-                  <a
-                    className='btn btn--ghost btn--sm'
-                    href={galleryHref('fall-thanksgiving')}
-                  >
-                    See These Designs
-                  </a>
-                </div>
-              </article>
-              <article className='cat'>
-                <Image
-                  className='ph ph--43'
-                  role='img'
-                  src='https://embroidize-assets.nyc3.cdn.digitaloceanspaces.com/1760610511612.png'
-                  alt='Merry Christmas Monster Truck'
-                  width={340}
-                  height={340}
-                  style={{ objectFit: 'cover' }}
-                />
-                <div className='cat__body'>
-                  <h3>
-                    Christmas
-                    <br />
-                    Embroidery
-                  </h3>
-                  <p>
-                    Christmas trees, Santa, reindeer, ornaments, festive sayings
-                    and more.
-                  </p>
-                  <a
-                    className='btn btn--ghost btn--sm'
-                    href={galleryHref('christmas')}
-                  >
-                    See These Designs
-                  </a>
-                </div>
-              </article>
-              <article className='cat'>
-                <Image
-                  className='ph ph--43'
-                  role='img'
-                  src='https://embroidize-assets.nyc3.cdn.digitaloceanspaces.com/1764052271903.png'
-                  alt='Christmas Gnome Gift'
-                  width={340}
-                  height={340}
-                  style={{ objectFit: 'cover' }}
-                />
-
-                <div className='cat__body'>
-                  <h3>
-                    Holiday Gift
-                    <br />
-                    Projects
-                  </h3>
-                  <p>
-                    Monograms, names, gift bags, towels, apparel, home décor and
-                    more.
-                  </p>
-                  <a
-                    className='btn btn--ghost btn--sm'
-                    href={galleryHref('holiday-gifts')}
-                  >
-                    See These Designs
-                  </a>
-                </div>
-              </article>
-              <article className='cat'>
-                <Image
-                  className='ph ph--43'
-                  role='img'
-                  src='https://embroidize-assets.nyc3.cdn.digitaloceanspaces.com/1763550009637.png'
-                  alt='Happy New Year Gnome'
-                  width={340}
-                  height={340}
-                  style={{ objectFit: 'cover' }}
-                />
-                <div className='cat__body'>
-                  <h3>
-                    New Year
-                    <br />
-                    Designs
-                  </h3>
-                  <p>
-                    Celebration graphics, festive typography, fireworks and
-                    more.
-                  </p>
-                  <a
-                    className='btn btn--ghost btn--sm'
-                    href={galleryHref('new-year')}
-                  >
-                    See These Designs
-                  </a>
-                </div>
-              </article>
-            </div>
+            <Suspense fallback={<div style={{ minHeight: '360px' }} />}>
+              <MomentCards />
+            </Suspense>
           </div>
         </section>
 
@@ -795,12 +702,14 @@ export default function HolidayEmbroideryDesignsPage() {
           <div className='wrap grows__wrap'>
             <div className='grows__copy'>
               <p className='grows__pill'>Updated Daily</p>
-              <h2>New Designs Every Day. 18,000+ Ready to Stitch.</h2>
+              <h2>New Designs Every Day. <Suspense fallback='Thousands'><LiveDesignCount fallback='Thousands' /></Suspense> Ready to Stitch.</h2>
               <p className='grows__lede'>
                 We upload fresh embroidery designs every day based on
                 what&apos;s trending and what embroiderers are asking for — and
                 every one is included in your subscription. Plus instant access
-                to 18,000+ designs across every category.
+                to{' '}
+                <Suspense fallback='thousands of'><LiveDesignCount fallback='thousands of' /></Suspense>{' '}
+                designs across every category.
               </p>
               <a className='btn grows__btn' href='#plans'>
                 View Plans{' '}
@@ -830,7 +739,7 @@ export default function HolidayEmbroideryDesignsPage() {
                   </svg>
                 </span>
                 <div>
-                  <p className='grows__big'>18,000+</p>
+                  <p className='grows__big'><Suspense fallback='Thousands'><LiveDesignCount fallback='Thousands' /></Suspense></p>
                   <p className='grows__small'>Designs across all categories</p>
                 </div>
               </article>
@@ -905,7 +814,9 @@ export default function HolidayEmbroideryDesignsPage() {
               <h2>See What You Can Create This Season</h2>
               <p>A small taste of the projects you can make with Embroidize.</p>
             </div>
-            <HolidayGallerySlider />
+            <Suspense fallback={<div style={{ minHeight: '520px' }} />}>
+              <GallerySlider />
+            </Suspense>
             <p
               className='center'
               style={{

@@ -5,6 +5,7 @@ import Footer from '@/components/user/HomePage/Footer';
 import Header from '@/components/user/HomePage/Header';
 import { getPopularProducts } from '@/lib/apis/public/products';
 import { getSiteConfig, windowPhrase } from '@/lib/apis/public/siteConfig';
+import { countClaim } from '@/lib/utils/countClaim';
 import Link from 'next/link';
 import { Suspense } from 'react';
 
@@ -153,6 +154,12 @@ export default async function LandingPage() {
   ]);
   const { products: allProducts } = popularProducts;
 
+  // Every count on this page is live (published catalogue, verified customer
+  // accounts), rounded down so the claim is always true. Unknown = the tile
+  // or the number is left out, never a typed-in fallback.
+  const designs = countClaim(siteConfig.totalDesigns);
+  const members = countClaim(siteConfig.totalMembers);
+
   const faqs = buildFaqs(
     siteConfig.freeDownloadLimit,
     windowPhrase(siteConfig.freeDownloadWindow)
@@ -215,22 +222,26 @@ export default async function LandingPage() {
             {/* Social Proof Numbers — single row on all screen sizes */}
             <div className='mt-6 pt-4 border-t border-gray-300'>
               <div className='flex flex-row flex-nowrap justify-center gap-6 sm:gap-12 max-w-2xl mx-auto'>
-                <div className='text-center'>
-                  <div className='text-3xl sm:text-5xl font-extrabold text-gray-900'>
-                    18,000+
+                {designs && (
+                  <div className='text-center'>
+                    <div className='text-3xl sm:text-5xl font-extrabold text-gray-900'>
+                      {designs}
+                    </div>
+                    <div className='mt-2 text-sm sm:text-base text-gray-600 font-medium'>
+                      Designs
+                    </div>
                   </div>
-                  <div className='mt-2 text-sm sm:text-base text-gray-600 font-medium'>
-                    Designs
+                )}
+                {members && (
+                  <div className='text-center'>
+                    <div className='text-3xl sm:text-5xl font-extrabold text-gray-900'>
+                      {members}
+                    </div>
+                    <div className='mt-2 text-sm sm:text-base text-gray-600 font-medium'>
+                      Members
+                    </div>
                   </div>
-                </div>
-                <div className='text-center'>
-                  <div className='text-3xl sm:text-5xl font-extrabold text-gray-900'>
-                    12,000+
-                  </div>
-                  <div className='mt-2 text-sm sm:text-base text-gray-600 font-medium'>
-                    Happy Users
-                  </div>
-                </div>
+                )}
                 <div className='text-center'>
                   <div className='text-3xl sm:text-5xl font-extrabold text-gray-900'>
                     $0
@@ -537,7 +548,7 @@ export default async function LandingPage() {
                 text: 'Sign up free with your email',
               },
               {
-                title: 'Browse 15k+ Designs',
+                title: designs ? `Browse ${designs} Designs` : 'Browse the Library',
                 text: 'Find the perfect embroidery file',
               },
               {
@@ -571,7 +582,7 @@ export default async function LandingPage() {
 
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-10 max-w-3xl mx-auto text-left'>
               {[
-                '15,000+ Designs Available',
+                designs ? `${designs} Designs Available` : 'A Growing Design Library',
                 'Commercial Use on Physical Products',
                 'New Designs Added Daily',
                 'Secure & Fast Access',
