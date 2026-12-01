@@ -1,8 +1,8 @@
 'use client';
 
+import OfferCta from '@/components/Common/Offer/OfferCta';
 import { useCurrentOffer } from '@/lib/hooks/useCurrentOffer';
 import { endsLabel } from '@/lib/offers/format';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { useOfferAudience } from './useOfferAudience';
@@ -52,13 +52,13 @@ export default function OfferMobileBar() {
         <span className='o-accent font-bold'>{offer.name}</span>
         <span className='o-muted'> · {endsLabel(offer)}</span>
       </p>
-      <Link
-        href={offer.landingPath}
-        prefetch={false}
+      <OfferCta
+        offer={offer}
+        slot='mobileBar'
         className='o-btn shrink-0 rounded-full px-4 py-1.5 text-sm font-bold'
       >
         Get it
-      </Link>
+      </OfferCta>
     </div>
   );
 }

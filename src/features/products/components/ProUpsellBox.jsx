@@ -1,5 +1,6 @@
 'use client';
 
+import OfferCta from '@/components/Common/Offer/OfferCta';
 import {
   planDailyLimit,
   upgradePlans,
@@ -79,14 +80,15 @@ export default function ProUpsellBox({ plans, totalDesigns, onGetAccess }) {
           )}
         </p>
         <p className='o-muted mt-1 text-sm'>{offerLine(liveOffer)}</p>
-        <Link
-          href={liveOffer.landingPath}
-          prefetch={false}
+        <OfferCta
+          offer={liveOffer}
+          slot='productPriceBox'
+          source='design_page_offer'
           className='o-btn mt-4 flex h-14 w-full items-center justify-center gap-3 rounded-xl text-lg font-bold'
         >
           <CrownIcon size={22} strokeWidth={1.8} aria-hidden />
           Download with Pro
-        </Link>
+        </OfferCta>
         <p className='o-faint mt-3 text-center text-sm'>{offer.perks}</p>
         <Link
           href='/subscriptions'

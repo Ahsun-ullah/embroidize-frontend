@@ -1,4 +1,4 @@
-import OfferCheckoutButton from '@/components/Common/Offer/OfferCheckoutButton';
+import OfferCta from '@/components/Common/Offer/OfferCta';
 import OfferCountdownTiles, { OfferCountdownText } from '@/components/Common/Offer/OfferCountdown';
 import ProductCard from '@/components/Common/ProductCard';
 import { caveat, inter, poppins } from '@/fonts/landingFonts';
@@ -77,9 +77,9 @@ function BrandCta({ offer, ended, source, children, block = false }) {
     );
   }
   return (
-    <OfferCheckoutButton offer={offer} source={source} className={cls}>
+    <OfferCta offer={offer} slot='landingPage' source={source} className={cls}>
       {children}
-    </OfferCheckoutButton>
+    </OfferCta>
   );
 }
 

@@ -1,11 +1,11 @@
 'use client';
 
+import OfferCta from '@/components/Common/Offer/OfferCta';
 import { useCurrentOffer } from '@/lib/hooks/useCurrentOffer';
 import { bonusPhrase, offerAside, offerLine, usd } from '@/lib/offers/format';
 import { useSiteConfig } from '@/lib/providers/SiteConfigProvider';
 import { ArrowRight } from 'lucide-react';
 import { offerSurfaceStyle } from '@/lib/offers/theme';
-import Link from 'next/link';
 import OfferCountdownTiles from './OfferCountdown';
 import { useOfferAudience } from './useOfferAudience';
 
@@ -50,14 +50,14 @@ export default function OfferHomeHero() {
           </div>
           <div className='flex flex-col items-start gap-4 lg:items-end'>
             <OfferCountdownTiles endsAt={offer.endsAt} tone='theme' />
-            <Link
-              href={offer.landingPath}
-              prefetch={false}
+            <OfferCta
+              offer={offer}
+              slot='homeHero'
               className='o-btn group inline-flex items-center gap-2 rounded-full px-6 py-3 text-base font-bold'
             >
               {offer.ctaLabel || `Get the ${offer.name}`}
               <ArrowRight className='h-5 w-5 transition-transform group-hover:translate-x-0.5' aria-hidden />
-            </Link>
+            </OfferCta>
           </div>
         </div>
       </div>

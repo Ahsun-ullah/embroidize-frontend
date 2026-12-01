@@ -1,9 +1,9 @@
 'use client';
 
+import OfferCta from '@/components/Common/Offer/OfferCta';
 import { useCurrentOffer } from '@/lib/hooks/useCurrentOffer';
 import { endsLabel, offerLine } from '@/lib/offers/format';
 import { X } from 'lucide-react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useOfferAudience } from './useOfferAudience';
@@ -93,14 +93,14 @@ export default function OfferExitPopup() {
           The {offer.name} {endsLabel(offer).replace(/^Ends/, 'ends')}
         </h2>
         <p className='o-muted mt-3'>{offerLine(offer)}</p>
-        <Link
-          href={offer.landingPath}
-          prefetch={false}
+        <OfferCta
+          offer={offer}
+          slot='exitPopup'
           onClick={() => setOpen(false)}
           className='o-btn mt-6 flex h-12 w-full items-center justify-center rounded-xl font-bold'
         >
-          See the offer
-        </Link>
+          {offer.ctaLabel || 'See the offer'}
+        </OfferCta>
         <button
           type='button'
           onClick={() => setOpen(false)}

@@ -1,5 +1,6 @@
 'use client';
 
+import OfferCta from '@/components/Common/Offer/OfferCta';
 import UpgradePlanPicker, {
   planDailyLimit,
   upgradePlans,
@@ -9,7 +10,6 @@ import { useDownloadReset } from '@/lib/hooks/useDownloadReset';
 import { formatDesignCount, useUpgradeOffer } from '@/lib/hooks/useUpgradeOffer';
 import { formatResetTime } from '@/utils/functions/page';
 import { Clock, Download, X } from 'lucide-react';
-import OfferCheckoutButton from '@/components/Common/Offer/OfferCheckoutButton';
 import { useOfferAudience } from '@/components/Common/Offer/useOfferAudience';
 import { useCurrentOffer } from '@/lib/hooks/useCurrentOffer';
 import { endsLabel, offerLine } from '@/lib/offers/format';
@@ -237,13 +237,15 @@ function DownloadLimitModal({ limitModalData = {}, product, onClose }) {
               <span className='o-accent font-bold'>{liveOffer.name}:</span>{' '}
               {offerLine(liveOffer)}
             </p>
-            <OfferCheckoutButton
+            <OfferCta
               offer={liveOffer}
+              slot='limitPopup'
               source='limit_popup_offer'
               className='o-btn mt-3 flex h-11 w-full items-center justify-center rounded-xl text-[15px] font-bold'
+              onClick={() => onClose?.()}
             >
               {liveOffer.ctaLabel || `Get the ${liveOffer.name}`}
-            </OfferCheckoutButton>
+            </OfferCta>
             <p className='o-faint mt-2 text-xs'>{endsLabel(liveOffer)}</p>
           </div>
         )}

@@ -28,6 +28,7 @@ import {
 import { Copy, ExternalLink, Pencil, Plus, Trash2, Users, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import OfferReviewPicker, { pickFromPublicReview } from './OfferReviewPicker';
+import OfferLinksEditor, { defaultLinks, linksError, linksFromOffer } from './OfferLinksEditor';
 import OfferThemeEditor, { DEFAULT_THEME_FORM } from './OfferThemeEditor';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -166,6 +167,7 @@ const emptyForm = {
   faqs: [],
   reviews: [],
   placements: Object.fromEntries(PLACEMENTS.map((p) => [p.key, true])),
+  links: defaultLinks(),
   theme: DEFAULT_THEME_FORM,
 };
 
@@ -189,6 +191,7 @@ function formFromOffer(o) {
     faqs: (o.faqs || []).map((f) => ({ q: f.q, a: f.a })),
     reviews: (o.pickedReviews || []).map(pickFromPublicReview),
     placements: Object.fromEntries(PLACEMENTS.map((p) => [p.key, !!o.placements?.[p.key]])),
+    links: linksFromOffer(o),
     theme: {
       ...DEFAULT_THEME_FORM,
       ...(o.theme || {}),
@@ -225,6 +228,7 @@ function bodyFromForm(f) {
     faqs: f.faqs.filter((x) => x.q.trim() && x.a.trim()),
     reviewIds: f.reviews.map((r) => r._id),
     placements: f.placements,
+    links: f.links,
     theme: f.theme,
   };
 }
@@ -274,6 +278,11 @@ export default function OffersAdmin({ plans = [] }) {
   };
 
   const save = async () => {
+    const linkProblem = linksError(form.links);
+    if (linkProblem) {
+      ErrorToast('Check the button links', linkProblem, 7000);
+      return;
+    }
     setSaving(true);
     try {
       const body = bodyFromForm(form);
@@ -660,6 +669,7 @@ export default function OffersAdmin({ plans = [] }) {
                         ))}
                       </div>
                     </div>
+                    <OfferLinksEditor links={form.links} onChange={(v) => set('links', v)} />
                     <p className='text-xs text-gray-500'>
                       Price, credits and end date in every placement come from this offer — they can
                       never disagree. People already on this plan never see it.

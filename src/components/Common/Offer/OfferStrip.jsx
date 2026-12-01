@@ -1,9 +1,9 @@
 'use client';
 
+import OfferCta from '@/components/Common/Offer/OfferCta';
 import { endsLabel, offerLine } from '@/lib/offers/format';
 import { ArrowRight } from 'lucide-react';
 import { offerSurfaceStyle } from '@/lib/offers/theme';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useOfferAudience } from './useOfferAudience';
 
@@ -25,10 +25,10 @@ export default function OfferStrip({ offer }) {
 
   return (
     <div style={offerSurfaceStyle(offer)}>
-      <Link
-        href={offer.landingPath}
-        prefetch={false}
-        className='group mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-center text-sm'
+      <OfferCta
+        offer={offer}
+        slot='topBar'
+        className='group mx-auto flex w-full max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-center text-sm'
       >
         <span className='o-fg font-medium'>
           <span className='o-accent font-bold'>{offer.name}:</span> {offerLine(offer)}
@@ -38,7 +38,7 @@ export default function OfferStrip({ offer }) {
           className='o-accent h-4 w-4 transition-transform group-hover:translate-x-0.5'
           aria-hidden
         />
-      </Link>
+      </OfferCta>
     </div>
   );
 }

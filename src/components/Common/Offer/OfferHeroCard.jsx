@@ -1,11 +1,11 @@
 'use client';
 
+import OfferCta from '@/components/Common/Offer/OfferCta';
 import { useCurrentOffer } from '@/lib/hooks/useCurrentOffer';
 import { endsLabel, offerAside, offerLine, usd } from '@/lib/offers/format';
 import { offerSurfaceStyle } from '@/lib/offers/theme';
 import { useSiteConfig } from '@/lib/providers/SiteConfigProvider';
 import { ArrowRight, BadgeCheck, Clock, Download, Gift } from 'lucide-react';
-import Link from 'next/link';
 import { OfferCountdownText } from './OfferCountdown';
 import { useOfferAudience } from './useOfferAudience';
 
@@ -78,14 +78,14 @@ export default function OfferHeroCard({ children }) {
           ))}
         </ul>
 
-        <Link
-          href={offer.landingPath}
-          prefetch={false}
+        <OfferCta
+          offer={offer}
+          slot='homeCard'
           className='o-btn group mt-8 inline-flex w-full items-center justify-between gap-4 rounded-full py-4 px-7 text-base font-bold'
         >
           {offer.ctaLabel || `Get the ${offer.name}`}
           <ArrowRight className='h-5 w-5 transition-transform group-hover:translate-x-0.5' aria-hidden />
-        </Link>
+        </OfferCta>
       </div>
     </div>
   );

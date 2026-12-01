@@ -1,10 +1,10 @@
 'use client';
 
+import OfferCta from '@/components/Common/Offer/OfferCta';
 import { useCurrentOffer } from '@/lib/hooks/useCurrentOffer';
 import { offerLine, perMonth, renewsLine, usd } from '@/lib/offers/format';
 import { Check } from 'lucide-react';
 import { OfferCountdownText } from './OfferCountdown';
-import OfferCheckoutButton from './OfferCheckoutButton';
 import { useOfferAudience } from './useOfferAudience';
 import { offerSurfaceStyle } from '@/lib/offers/theme';
 
@@ -67,13 +67,14 @@ export default function OfferPricingCard() {
               {perMonth(offer) ? ` · just ${perMonth(offer)}` : ''}
             </p>
             <div className='mt-4'>
-              <OfferCheckoutButton
+              <OfferCta
                 offer={offer}
+                slot='pricingCard'
                 source='pricing_offer'
                 className='o-btn flex h-12 w-full items-center justify-center rounded-xl text-base font-bold'
               >
                 {offer.ctaLabel || `Get the ${offer.name}`}
-              </OfferCheckoutButton>
+              </OfferCta>
             </div>
             <p className='o-faint mt-2 text-xs'>{renewsLine(offer)}</p>
           </div>

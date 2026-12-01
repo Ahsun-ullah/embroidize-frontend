@@ -11,7 +11,7 @@ import { useState } from 'react';
  *
  * GTM's subscription_checkout is reported at the price actually charged today.
  */
-export default function OfferCheckoutButton({ offer, source, className, children }) {
+export default function OfferCheckoutButton({ offer, source, className, style, children }) {
   const pathName = usePathname();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -42,6 +42,7 @@ export default function OfferCheckoutButton({ offer, source, className, children
         onClick={handleClick}
         disabled={busy}
         aria-busy={busy}
+        style={style}
         className={`${className || ''} disabled:cursor-wait disabled:opacity-80`}
       >
         {busy ? 'Opening checkout…' : children}

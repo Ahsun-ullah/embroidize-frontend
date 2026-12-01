@@ -1,9 +1,9 @@
 'use client';
 
+import OfferCta from '@/components/Common/Offer/OfferCta';
 import { useCurrentOffer } from '@/lib/hooks/useCurrentOffer';
 import { endsLabel, offerLine } from '@/lib/offers/format';
 import { ArrowRight } from 'lucide-react';
-import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useOfferAudience } from './useOfferAudience';
 import { offerSurfaceStyle } from '@/lib/offers/theme';
@@ -24,10 +24,10 @@ export default function OfferDashboardBanner() {
   const who = audience.firstName ? `${audience.firstName}, your` : 'Your';
   return (
     <div className='container mx-auto max-w-7xl px-4 pt-4'>
-      <Link
-        href={offer.landingPath}
-        prefetch={false}
-        className='group flex flex-col gap-2 rounded-2xl px-5 py-4 sm:flex-row sm:items-center sm:justify-between'
+      <OfferCta
+        offer={offer}
+        slot='dashboardBanner'
+        className='group flex w-full flex-col gap-2 rounded-2xl px-5 py-4 text-left sm:flex-row sm:items-center sm:justify-between'
         style={offerSurfaceStyle(offer)}
       >
         <span className='o-fg text-sm sm:text-base'>
@@ -38,10 +38,10 @@ export default function OfferDashboardBanner() {
           <span className='o-faint'> · {endsLabel(offer)}</span>
         </span>
         <span className='o-accent inline-flex shrink-0 items-center gap-1 font-semibold'>
-          See the offer
+          {offer.ctaLabel || 'See the offer'}
           <ArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-0.5' aria-hidden />
         </span>
-      </Link>
+      </OfferCta>
     </div>
   );
 }
