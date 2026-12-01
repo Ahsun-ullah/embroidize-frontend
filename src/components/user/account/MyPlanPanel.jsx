@@ -4,6 +4,8 @@ import UpgradePlanPicker, {
   upgradePlans,
 } from '@/components/Common/UpgradePlanPicker';
 import { useDownloadReset } from '@/lib/hooks/useDownloadReset';
+import { centsToMoney, useMyBilling } from '@/lib/hooks/useMyBilling';
+import PaymentsCard from './PaymentsCard';
 import { accountHref } from '@/lib/utils/accountTabs';
 import { formatDesignCount, useUpgradeOffer } from '@/lib/hooks/useUpgradeOffer';
 import { useUserInfoQuery } from '@/lib/redux/common/user/userInfoSlice';
@@ -30,6 +32,10 @@ export default function MyPlanPanel() {
   const [isUpgrading, setIsUpgrading] = useState(false);
 
   const subscription = userInfoData?.subscription ?? null;
+  // What was really paid and what really renews (offers, coupons, tax).
+  const billing = useMyBilling(!!userInfoData?._id);
+  const nextRenewal = billing?.next?.type === 'renews' ? billing.next : null;
+  const lastPaid = billing?.lastPayment ?? null;
 
   const plan = subscription?.planId ?? null;
 
@@ -481,16 +487,35 @@ export default function MyPlanPanel() {
 
                 {/* Right — price */}
                 <div className='bg-white/10 border border-white/20 backdrop-blur-sm rounded-2xl px-7 py-4 text-center md:text-right'>
+                  {/* The real numbers when we have them: the renewal Creem will
+                      actually charge (coupon included) and what was last paid.
+                      Falls back to the plan price while loading. */}
                   <p className='text-3xl font-extrabold text-white'>
-                    {plan?.price != null ? `$${plan.price}` : 'Free'}
+                    {nextRenewal
+                      ? centsToMoney(nextRenewal.amountCents, nextRenewal.currency)
+                      : lastPaid && (isCancelled || isOneTime)
+                        ? centsToMoney(lastPaid.paidCents, lastPaid.currency)
+                        : plan?.price != null
+                          ? `$${plan.price}`
+                          : 'Free'}
                   </p>
                   <p
                     className={`text-xs mt-1 ${isCancelled ? 'text-orange-200' : 'text-violet-300'}`}
                   >
-                    {isOneTime
-                      ? 'one-time payment'
-                      : `per ${plan?.billingInterval}`}
+                    {nextRenewal
+                      ? `next ${plan?.billingInterval || 'renewal'}${nextRenewal.couponCode ? ` · coupon ${nextRenewal.couponCode}` : ''}`
+                      : lastPaid && (isCancelled || isOneTime)
+                        ? 'paid'
+                        : isOneTime
+                          ? 'one-time payment'
+                          : `per ${plan?.billingInterval}`}
                   </p>
+                  {lastPaid && nextRenewal && (
+                    <p className='text-xs mt-2 text-white/80'>
+                      You paid {centsToMoney(lastPaid.paidCents, lastPaid.currency)}
+                      {lastPaid.date ? ` on ${formatDate(lastPaid.date)}` : ''}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -982,6 +1007,14 @@ export default function MyPlanPanel() {
             </div>
           </div>
         </>
+      )}
+
+      {/* Every real payment — for subscribers and for customers whose plan
+          has ended alike. Hidden when there is nothing to show. */}
+      {billing && (
+        <div className='max-w-5xl mx-auto px-6 pb-8'>
+          <PaymentsCard billing={billing} />
+        </div>
       )}
     </div>
   );
