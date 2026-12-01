@@ -1,6 +1,7 @@
 'use client';
 
 import LoadingSpinner from '@/components/Common/LoadingSpinner';
+import { toCdn } from '@/lib/utils/cdnUrl';
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -284,15 +285,15 @@ const PlayIcon = ({ size = 18 }) => (
 /** Main image + up to 2 gallery images + 1 video, in thumbnail order. */
 export function productMediaItems(data) {
   const items = [];
-  if (data?.image?.url) items.push({ type: 'image', url: data.image.url });
+  if (data?.image?.url) items.push({ type: 'image', url: toCdn(data.image.url) });
   for (const g of data?.gallery || []) {
-    if (g?.url) items.push({ type: 'image', url: g.url });
+    if (g?.url) items.push({ type: 'image', url: toCdn(g.url) });
   }
   if (data?.video?.url) {
     items.push({
       type: 'video',
-      url: data.video.url,
-      poster: data.video.poster_url || data?.image?.url || null,
+      url: toCdn(data.video.url),
+      poster: toCdn(data.video.poster_url || data?.image?.url) || null,
     });
   }
   if (!items.length) items.push({ type: 'image', url: '/blog.jpg' });
