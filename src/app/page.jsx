@@ -1,6 +1,7 @@
 import { FacebookCommunitySection } from '@/components/Common/FacebookCommunity';
 import DailyFreeVoteBoard from '@/components/Common/DailyVote/DailyFreeVoteBoard';
 import HomeEventSections from '@/components/Common/EventPromotions/HomeEventSections';
+import OfferHeroCard from '@/components/Common/Offer/OfferHeroCard';
 import OfferHomeHero from '@/components/Common/Offer/OfferHomeHero';
 import AdminChoiceDesign from '@/components/user/HomePage/AdminChoiceSection';
 import BrowseCategories from '@/components/user/HomePage/BrowseCategories';
@@ -235,7 +236,10 @@ export default async function Home() {
               </Link>
             </div>
 
-            <HeroMembershipCard />
+            {/* A running offer takes over this card; otherwise the membership card. */}
+            <OfferHeroCard>
+              <HeroMembershipCard />
+            </OfferHeroCard>
           </div>
         </div>
       </section>
@@ -244,10 +248,6 @@ export default async function Home() {
           3: "After hero". Each event picks its own spot; empty spots render
           nothing. */}
       <HomeEventSections promotions={eventPromotions} position='after_hero' />
-
-      {/* Live offer banner with countdown (Admin → Content → Offers &
-          Campaigns, "Homepage hero"). Renders nothing outside its window. */}
-      <OfferHomeHero />
 
       <BrowseCategories />
 
@@ -308,6 +308,11 @@ export default async function Home() {
           <GridSkeleton />
         )}
       </HomeSection>
+
+      {/* Live offer banner with countdown (Admin → Content → Offers &
+          Campaigns, "Homepage hero"), after Recently Added — the hero card at
+          the top already carries the offer. Renders nothing outside its window. */}
+      <OfferHomeHero />
 
       <HomeSection
         id='embroidize-choice-heading'

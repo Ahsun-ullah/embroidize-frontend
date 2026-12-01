@@ -24,6 +24,8 @@ const DEFAULTS = {
   whatsappMessage: '',
   facebookGroupUrl: '',
   facebookGroupMembers: '',
+  // [{ credits, priceCents }] — prices the bonus credits an offer gives away.
+  creditPacks: [],
 };
 
 const SiteConfigContext = createContext(DEFAULTS);
@@ -50,6 +52,7 @@ export default function SiteConfigProvider({ children }) {
           whatsappMessage: data.data.whatsappMessage || '',
           facebookGroupUrl: data.data.facebookGroupUrl || '',
           facebookGroupMembers: data.data.facebookGroupMembers || '',
+          creditPacks: Array.isArray(data.data.creditPacks) ? data.data.creditPacks : [],
         });
       } catch {
         // Keep the defaults. Nothing here is load-bearing enough to surface.

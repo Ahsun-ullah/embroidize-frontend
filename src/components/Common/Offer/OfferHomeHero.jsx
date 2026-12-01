@@ -1,7 +1,8 @@
 'use client';
 
 import { useCurrentOffer } from '@/lib/hooks/useCurrentOffer';
-import { bonusPhrase, offerLine, perMonth, usd } from '@/lib/offers/format';
+import { bonusPhrase, offerAside, offerLine, usd } from '@/lib/offers/format';
+import { useSiteConfig } from '@/lib/providers/SiteConfigProvider';
 import { ArrowRight } from 'lucide-react';
 import { offerSurfaceStyle } from '@/lib/offers/theme';
 import Link from 'next/link';
@@ -16,10 +17,11 @@ import { useOfferAudience } from './useOfferAudience';
 export default function OfferHomeHero() {
   const offer = useCurrentOffer('homeHero');
   const audience = useOfferAudience(offer);
+  const { creditPacks } = useSiteConfig();
   if (!offer || !audience.ready || !audience.canBuy) return null;
 
   return (
-    <section className='container mx-auto max-w-7xl px-4 pt-6'>
+    <section className='container mx-auto max-w-7xl px-4 py-8'>
       <div
         className='relative overflow-hidden rounded-3xl px-6 py-8 shadow-xl sm:px-10 sm:py-10'
         style={offerSurfaceStyle(offer)}
@@ -36,7 +38,9 @@ export default function OfferHomeHero() {
             </h2>
             <p className='o-muted mt-3 text-base sm:text-lg'>
               {offerLine(offer)}
-              {perMonth(offer) && <span className='o-faint'> ({perMonth(offer)})</span>}
+              {offerAside(offer, creditPacks) && (
+                <span className='o-faint'> {offerAside(offer, creditPacks)}</span>
+              )}
             </p>
             {offer.savingsCents > 0 && (
               <p className='o-faint mt-1 text-sm'>

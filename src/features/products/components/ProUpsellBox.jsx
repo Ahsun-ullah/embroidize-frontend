@@ -88,6 +88,13 @@ export default function ProUpsellBox({ plans, totalDesigns, onGetAccess }) {
           Download with Pro
         </Link>
         <p className='o-faint mt-3 text-center text-sm'>{offer.perks}</p>
+        <Link
+          href='/subscriptions'
+          prefetch={false}
+          className='o-muted mt-2 block text-center text-sm font-semibold underline underline-offset-4 hover:opacity-80'
+        >
+          See all plans
+        </Link>
       </div>
     );
   }

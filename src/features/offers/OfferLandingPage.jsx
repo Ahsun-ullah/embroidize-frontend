@@ -6,8 +6,11 @@ import { getCategories } from '@/lib/apis/public/category';
 import { getFeaturedReviews } from '@/lib/apis/public/featuredReviews';
 import { getPopularProducts } from '@/lib/apis/public/products';
 import { getSiteConfig } from '@/lib/apis/public/siteConfig';
-import { endsLong, OFFER_TIMEZONE, perMonth, usd } from '@/lib/offers/format';
+import { creditValueCents, endsLong, OFFER_TIMEZONE, perMonth, usd } from '@/lib/offers/format';
 import { offerSurfaceStyle, offerVars } from '@/lib/offers/theme';
+import { getCurrentOffer } from '@/lib/apis/public/offers';
+import OfferEndedPage from './OfferEndedPage';
+import OfferReviewsCarousel from './OfferReviewsCarousel';
 import { ArrowRight, Lock, Star } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -31,20 +34,6 @@ import Link from 'next/link';
 const DEFAULT_BADGE = 'Limited-time offer';
 
 // ── Derived figures ─────────────────────────────────────────────────────────
-
-/** Dollar value of N credits, from the live credit packs. Cents, or null. */
-function creditValueCents(credits, packs = []) {
-  if (!(credits > 0) || !packs.length) return null;
-  const exact = packs.find((p) => Number(p.credits) === credits && p.priceCents > 0);
-  if (exact) return Number(exact.priceCents);
-  // No pack of exactly that size: price at the CHEAPEST per-credit rate, so the
-  // value quoted is the lowest a customer could have paid — never inflated.
-  const rates = packs
-    .filter((p) => p.credits > 0 && p.priceCents > 0)
-    .map((p) => p.priceCents / p.credits);
-  if (!rates.length) return null;
-  return Math.floor((Math.min(...rates) * credits) / 100) * 100;
-}
 
 /** "19,000+" — rounded DOWN to the thousand so the claim is always true. */
 function roundedDown(n, step) {
@@ -165,6 +154,13 @@ function buildFaqs(offer, { creditValue }) {
 // ── Page ────────────────────────────────────────────────────────────────────
 
 export default async function OfferLandingPage({ offer }) {
+  // Once the offer is over the page says so (with Home / Pricing, and the
+  // campaign running now if there is one) instead of selling a dead price.
+  if (offer.phase === 'ended' || new Date(offer.endsAt).getTime() <= Date.now()) {
+    const current = await getCurrentOffer().catch(() => null);
+    return <OfferEndedPage offer={offer} current={current} />;
+  }
+
   const [site, popular, cats, reviews] = await Promise.all([
     getSiteConfig().catch(() => ({})),
     getPopularProducts('', 1, 10).catch(() => ({ products: [] })),
@@ -199,13 +195,6 @@ export default async function OfferLandingPage({ offer }) {
   const featured = Array.isArray(offer.reviews) && offer.reviews.length
     ? offer.reviews
     : (reviews.reviews || []).slice(0, 3);
-  // 1 card centred, 2 or 4 in pairs, anything else in rows of 3.
-  const reviewGrid =
-    featured.length === 1
-      ? "mx-auto max-w-[420px]"
-      : featured.length === 2 || featured.length === 4
-        ? "md:grid-cols-2"
-        : "md:grid-cols-3";
 
   return (
     <div
@@ -520,43 +509,7 @@ export default async function OfferLandingPage({ offer }) {
                 </span>
               )}
             </div>
-            <div className={`mt-8 grid gap-5 ${reviewGrid}`}>
-              {featured.map((r) => {
-                const name = r.author?.name || 'Customer';
-                const shot = r.images?.[0]?.url;
-                return (
-                  <article key={r._id} className='overflow-hidden rounded-2xl border border-[#EFE7EC] bg-white'>
-                    {shot && (
-                      <div className='ol-tint relative aspect-[4/3]'>
-                        <Image src={shot} alt={`Stitched by ${name}`} fill sizes='(min-width:768px) 33vw, 100vw' className='object-cover' />
-                      </div>
-                    )}
-                    <div className='p-5'>
-                      <div className='flex text-[#E8A82A]' aria-label={`${Math.round(r.rating || 0)} out of 5 stars`}>
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <Star key={n} className={`h-4 w-4 ${n <= Math.round(r.rating || 0) ? 'fill-current' : 'opacity-30'}`} />
-                        ))}
-                      </div>
-                      <p className='mt-3 line-clamp-4 text-[14px] text-[#3F4350]'>{r.reviewText}</p>
-                      <div className='mt-4 flex items-center gap-3'>
-                        <span className='flex h-8 w-8 items-center justify-center overflow-hidden rounded-full ol-tint-strong ol-ink text-xs font-bold'>
-                          {r.author?.profile_image ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={r.author.profile_image} alt='' className='h-full w-full object-cover' />
-                          ) : (
-                            name.slice(0, 1).toUpperCase()
-                          )}
-                        </span>
-                        <div>
-                          <p className='text-[13px] font-semibold text-[#0B0F1E]'>{name}</p>
-                          {r.isVerifiedDownload && <p className='text-[12px]'>Verified download</p>}
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+            <OfferReviewsCarousel reviews={featured} />
           </div>
         </section>
       )}
