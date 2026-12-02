@@ -13,7 +13,10 @@ import Cookies from 'js-cookie';
 import { useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'embroidize.zohoListKey';
-const CHUNK = 500;
+// 100 per request: the backend paces Zoho at ~6 a second (Zoho locks the API
+// for 30 min past 500 calls a minute), so a request takes ~17 s — well inside
+// the proxy timeout. 500 at that pace would run ~80 s and be cut off.
+const CHUNK = 100;
 
 const readSaved = () => {
   try {
@@ -79,6 +82,7 @@ export default function ZohoPushModal({ isOpen, onClose, matchCount, filterSumma
         const json = await res.json();
         if (!res.ok) throw new Error(json?.message || 'Zoho push failed.');
         Object.keys(totals).forEach((k) => (totals[k] += json?.data?.[k] || 0));
+        if (!totals.firstError && json?.data?.firstError) totals.firstError = json.data.firstError;
         setProgress({ done: Math.min(i + CHUNK, ids.length), total: ids.length });
       }
       setResult(totals);
@@ -129,6 +133,9 @@ export default function ZohoPushModal({ isOpen, onClose, matchCount, filterSumma
               Sent <span className='font-semibold'>{result.pushed}</span> to Zoho.{' '}
               {result.skippedNoConsent} skipped (no consent)
               {result.failed ? `, ${result.failed} failed` : ''}.
+              {result.failed > 0 && result.firstError && (
+                <span className='mt-1 block text-xs text-red-600'>Zoho said: {result.firstError}</span>
+              )}
             </div>
           )}
           {error && <p className='text-red-600'>{error}</p>}
