@@ -378,6 +378,11 @@ export default function AdminSidebar({ isCollapsed, setIsCollapsed }) {
           tooltip='Settings'
           items={[
             {
+              href: '/admin/settings/signup-protection',
+              label: 'Signup Protection',
+              icon: 'ri-shield-user-line',
+            },
+            {
               href: '/admin/settings/bypass-emails',
               label: 'Bypass Emails',
               icon: 'ri-mail-lock-line',
