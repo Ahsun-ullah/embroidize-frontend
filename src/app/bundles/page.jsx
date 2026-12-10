@@ -1,4 +1,7 @@
+import { resolvePerPage } from '@/lib/perPage.server';
 import BundleCard from '@/components/Common/BundleCard';
+import PerPageSelect from '@/components/Common/PerPageSelect';
+import { Suspense } from 'react';
 import Pagination from '@/components/Common/Pagination';
 import Footer from '@/components/user/HomePage/Footer';
 import Header from '@/components/user/HomePage/Header';
@@ -40,7 +43,7 @@ export const metadata = {
 
 export default async function AllBundles({ searchParams }) {
   const currentPage = parseInt(searchParams?.page) || 1;
-  const perPageData = parseInt(searchParams?.limit) || 20;
+  const perPageData = await resolvePerPage(searchParams?.limit);
 
   // Fetch Data on the Server
   const { bundles, pagination } = await getAllBundlesForDashboard(
@@ -69,6 +72,13 @@ export default async function AllBundles({ searchParams }) {
         <section className='text-black mb-8 py-6'>
           {bundles?.length > 0 ? (
             <>
+              {(totalPages > 1 || perPageData > 20) && (
+                <div className='mb-4 flex justify-end'>
+                  <Suspense fallback={null}>
+                    <PerPageSelect perPage={perPageData} />
+                  </Suspense>
+                </div>
+              )}
               <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6'>
                 {bundles.map((item, index) => (
                   <BundleCard key={item._id} item={item} index={index} />

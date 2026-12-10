@@ -6,7 +6,21 @@ export async function GET() {
   try {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL_CLIENT;
 
-    const { bundles } = await getAllBundlesForDashboard();
+    // Walk every page. Called with no limit, the API returned its default of
+    // 10, so every bundle after the 10th was missing from the sitemap.
+    const PAGE_SIZE = 100; // the API's maximum page size
+    const bundles = [];
+    let totalPages = 1;
+    for (let page = 1; page <= totalPages && page <= 50; page++) {
+      const { bundles: batch, pagination } = await getAllBundlesForDashboard(
+        '',
+        page,
+        PAGE_SIZE,
+      );
+      bundles.push(...batch);
+      totalPages = pagination?.totalPages || 1;
+      if (batch.length < PAGE_SIZE) break;
+    }
 
     const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

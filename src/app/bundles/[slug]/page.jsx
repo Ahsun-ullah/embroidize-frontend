@@ -1,10 +1,16 @@
+import { resolvePerPage } from '@/lib/perPage.server';
+import PerPageSelect from '@/components/Common/PerPageSelect';
+import { Suspense } from 'react';
 import Pagination from '@/components/Common/Pagination'; // Adjust path if needed
 import ProductCard from '@/components/Common/ProductCard';
 import Footer from '@/components/user/HomePage/Footer';
 import Header from '@/components/user/HomePage/Header';
 import { BreadCrumb } from '@/features/products/components/BreadCrumb';
 import { getSingleBundle } from '@/lib/apis/protected/bundles';
-import { capitalize, preserveParagraphLineBreaks } from '@/utils/functions/page';
+import {
+  capitalize,
+  preserveParagraphLineBreaks,
+} from '@/utils/functions/page';
 import { marked } from 'marked';
 import { notFound } from 'next/navigation';
 
@@ -56,7 +62,7 @@ export default async function SingleBundlePage({ params, searchParams }) {
   if (!bundleData) return notFound();
 
   // --- Pagination Logic ---
-  const perPageData = Number(searchParams?.limit) || 20;
+  const perPageData = await resolvePerPage(searchParams?.limit);
   const currentPage = Number(searchParams?.page) || 1;
   const totalProducts = bundleData?.products?.length || 0;
   const totalPages = Math.ceil(totalProducts / perPageData);
@@ -99,6 +105,14 @@ export default async function SingleBundlePage({ params, searchParams }) {
           />
         </div> */}
 
+        {totalProducts > 20 && (
+          <div className='mb-4 flex justify-end'>
+            <Suspense fallback={null}>
+              <PerPageSelect perPage={perPageData} />
+            </Suspense>
+          </div>
+        )}
+
         {/* Product Grid */}
         <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-6'>
           {paginatedProducts.length > 0 ? (
@@ -122,7 +136,9 @@ export default async function SingleBundlePage({ params, searchParams }) {
           <div
             className='custom-blog-content  mt-16 mb-12 px-4'
             dangerouslySetInnerHTML={{
-              __html: preserveParagraphLineBreaks(marked(bundleData.description)),
+              __html: preserveParagraphLineBreaks(
+                marked(bundleData.description),
+              ),
             }}
           />
         )}

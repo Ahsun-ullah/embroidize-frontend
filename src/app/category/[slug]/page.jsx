@@ -1,3 +1,4 @@
+import { resolvePerPage } from '@/lib/perPage.server';
 import ListingEventBanner from '@/components/Common/EventPromotions/ListingEventBanner';
 import { getActiveEventPromotions } from '@/lib/apis/public/eventPromotions';
 import Pagination from '@/components/Common/Pagination';
@@ -75,7 +76,7 @@ export async function generateMetadata({ params, searchParams }) {
 
 export default async function CategoryProducts({ params, searchParams }) {
   const currentPage = parseInt(searchParams?.page) || 1;
-  const perPageData = parseInt(searchParams?.limit) || 20;
+  const perPageData = await resolvePerPage(searchParams?.limit);
 
   // The category is fixed by the route, so it is locked into the API call and
   // hidden from the sidebar — everything else (subcategory, tier, collection,
@@ -150,7 +151,7 @@ export default async function CategoryProducts({ params, searchParams }) {
               promotions={eventPromotions}
               categorySlug={singleCategoryData?.data?.slug}
             />
-            <FilterLayout
+            <FilterLayout perPage={perPageData}
               facets={facets}
               total={totalCount}
               locked={['category']}

@@ -240,7 +240,7 @@ export async function getSingleProduct(productId) {
 // get all products in sitemap
 export async function getAllProductsPaginated() {
   let page = 1;
-  const limit = 200;
+  const limit = 100; // the API caps a page at 100
   let allProducts = [];
   let totalPages = 1;
 

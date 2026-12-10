@@ -3,6 +3,8 @@
 import { ChevronDown, X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useTransition } from 'react';
+import PerPageSelect from '@/components/Common/PerPageSelect';
+import { PER_PAGE_OPTIONS } from '@/lib/perPage';
 import ProductFilters from './ProductFilters';
 import {
   SINCE_OPTIONS,
@@ -30,6 +32,7 @@ export default function FilterBar({
   total,
   locked = [],
   context = 'listing',
+  perPage,
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -144,49 +147,58 @@ export default function FilterBar({
           <ProductFilters facets={facets} locked={locked} />
         </div>
 
-        {context === 'search' ? (
-          <p className='text-sm text-gray-600'>
-            <span className='font-semibold text-gray-900'>
-              {(total ?? 0).toLocaleString()}
-            </span>{' '}
-            design{total === 1 ? '' : 's'}
-          </p>
-        ) : (
-          <label
-            className={`relative flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors sm:w-auto ${
-              state.sort
-                ? 'border-gray-300 bg-white text-gray-900 hover:border-gray-400'
-                : 'border-gray-300 bg-white text-gray-900 hover:border-gray-400'
-            }`}
-          >
-            <span
-              className={`shrink-0 text-xs font-semibold uppercase tracking-wide ${
-                state.sort ? 'text-gray-900' : 'text-gray-900'
+        <div className='flex w-full items-center gap-2 sm:w-auto'>
+          {context === 'search' ? (
+            <p className='mr-auto text-sm text-gray-600'>
+              <span className='font-semibold text-gray-900'>
+                {(total ?? 0).toLocaleString()}
+              </span>{' '}
+              design{total === 1 ? '' : 's'}
+            </p>
+          ) : (
+            <label
+              className={`relative flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors sm:flex-none ${
+                state.sort
+                  ? 'border-gray-300 bg-white text-gray-900 hover:border-gray-400'
+                  : 'border-gray-300 bg-white text-gray-900 hover:border-gray-400'
               }`}
             >
-              Sort
-            </span>
-            <span className='truncate font-medium'>{sortLabel}</span>
-            <ChevronDown size={14} className='ml-auto shrink-0 text-gray-300' />
+              <span
+                className={`shrink-0 text-xs font-semibold uppercase tracking-wide ${
+                  state.sort ? 'text-gray-900' : 'text-gray-900'
+                }`}
+              >
+                Sort
+              </span>
+              <span className='truncate font-medium'>{sortLabel}</span>
+              <ChevronDown
+                size={14}
+                className='ml-auto shrink-0 text-gray-300'
+              />
 
-            <select
-              aria-label='Sort designs'
-              value={activeSort}
-              onChange={(e) =>
-                apply({
-                  sort: e.target.value === defaultSort ? '' : e.target.value,
-                })
-              }
-              className='absolute inset-0 h-full w-full cursor-pointer text-gray-900 opacity-0'
-            >
-              {sortOptions.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+              <select
+                aria-label='Sort designs'
+                value={activeSort}
+                onChange={(e) =>
+                  apply({
+                    sort: e.target.value === defaultSort ? '' : e.target.value,
+                  })
+                }
+                className='absolute inset-0 h-full w-full cursor-pointer text-gray-900 opacity-0'
+              >
+                {sortOptions.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {/* Hidden when everything already fits on one page at the smallest size. */}
+          {perPage && (total ?? 0) > PER_PAGE_OPTIONS[0] && (
+            <PerPageSelect perPage={perPage} className='shrink-0' />
+          )}
+        </div>
       </div>
 
       {chips.length > 0 && (

@@ -1,3 +1,4 @@
+import { resolvePerPage } from '@/lib/perPage.server';
 import ListingEventBanner from '@/components/Common/EventPromotions/ListingEventBanner';
 import { getActiveEventPromotions } from '@/lib/apis/public/eventPromotions';
 import Pagination from '@/components/Common/Pagination';
@@ -112,7 +113,7 @@ export async function generateMetadata({ searchParams }) {
 
 export default async function AllProductsPage({ searchParams }) {
   const currentPage = parseInt(searchParams?.page) || 1;
-  const perPageData = parseInt(searchParams?.limit) || 20;
+  const perPageData = await resolvePerPage(searchParams?.limit);
   // The tab views are no longer separate endpoints — they expand into the same
   // filter vocabulary the sidebar writes, so "Embroidize Choice" and "Free" can
   // finally be combined instead of being mutually exclusive pages.
@@ -223,7 +224,7 @@ export default async function AllProductsPage({ searchParams }) {
             categorySlug={filterState.category?.length === 1 ? filterState.category[0] : undefined}
           />
 
-          <FilterLayout facets={facets} total={totalCount}>
+          <FilterLayout perPage={perPageData} facets={facets} total={totalCount}>
             {products.length > 0 ? (
               <>
                 <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>

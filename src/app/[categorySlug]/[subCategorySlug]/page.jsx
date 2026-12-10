@@ -1,3 +1,4 @@
+import { resolvePerPage } from '@/lib/perPage.server';
 import ListingEventBanner from '@/components/Common/EventPromotions/ListingEventBanner';
 import { getActiveEventPromotions } from '@/lib/apis/public/eventPromotions';
 import Pagination from '@/components/Common/Pagination';
@@ -71,7 +72,7 @@ export default async function SubCategoryProducts({ params, searchParams }) {
   const categorySlug = params.categorySlug;
   const subCategorySlug = params.subCategorySlug;
   const currentPage = parseInt(searchParams?.page) || 1;
-  const perPageData = parseInt(searchParams?.limit) || 20;
+  const perPageData = await resolvePerPage(searchParams?.limit);
 
   // Both category and subcategory are fixed by the route, so both groups are
   // locked out of the sidebar; tier, collection, date and sort still apply.
@@ -140,7 +141,7 @@ export default async function SubCategoryProducts({ params, searchParams }) {
           subCategorySlug={subCategorySlug}
         />
 
-        <FilterLayout
+        <FilterLayout perPage={perPageData}
           facets={facets}
           total={totalCount}
           locked={['category', 'sub_category']}

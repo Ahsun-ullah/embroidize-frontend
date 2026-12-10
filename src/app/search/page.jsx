@@ -1,3 +1,4 @@
+import { resolvePerPage } from '@/lib/perPage.server';
 import TrackUserEvent from '@/components/Common/TrackUserEvent';
 import ListingEventBanner from '@/components/Common/EventPromotions/ListingEventBanner';
 import { getActiveEventPromotions } from '@/lib/apis/public/eventPromotions';
@@ -57,7 +58,7 @@ export default async function SearchPage({ searchParams }) {
   const params = await searchParams;
   const searchQuery = params.searchQuery || '';
   const currentPage = parseInt(params?.page) || 1;
-  const perPageData = parseInt(params?.limit) || 20;
+  const perPageData = await resolvePerPage(params?.limit);
 
   // Filters narrow the search results rather than replacing them, so the
   // relevance ranking (and the exact title/serial/SKU pin) still applies
@@ -102,7 +103,7 @@ export default async function SearchPage({ searchParams }) {
               promotions={eventPromotions}
               categorySlug={filterState.category?.length === 1 ? filterState.category[0] : undefined}
             />
-            <FilterLayout facets={facets} total={totalCount} context='search'>
+            <FilterLayout perPage={perPageData} facets={facets} total={totalCount} context='search'>
               {products?.length > 0 ? (
                 <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
                   {products.map((item, index) => (

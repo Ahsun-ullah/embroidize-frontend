@@ -23,12 +23,20 @@ export default function FilterLayout({
   // 'search' unlocks the relevance sort and makes it the default. Every other
   // surface passes nothing and defaults to newest.
   context = 'listing',
+  // Designs per page, as resolved by the server page (URL > cookie > default).
+  perPage,
   children,
 }) {
   return (
     <div>
       <Suspense fallback={<BarSkeleton />}>
-        <FilterBar facets={facets} total={total} locked={locked} context={context} />
+        <FilterBar
+          facets={facets}
+          total={total}
+          locked={locked}
+          context={context}
+          perPage={perPage}
+        />
       </Suspense>
       <div className='mt-6'>{children}</div>
     </div>
