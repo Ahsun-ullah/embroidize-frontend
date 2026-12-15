@@ -1,0 +1,347 @@
+/* /christmas — Countdown to Christmas landing page.
+ *
+ * Every rule is scoped under .xmas. The first block cancels the globals.css
+ * rules that would otherwise change the design: html{font-size:14px} (this
+ * page is written in px), body{font-weight:700}, p{color:#111} and the
+ * Poppins !important on every <a> and <span>.
+ */
+
+.xmas {
+  --x-green: #1b4136;
+  --x-green-2: #22503f;
+  --x-red: #c8303c;
+  --x-red-dark: #a9242f;
+  --x-gold: #e6b54a;
+  --x-blue: #4a7fb0;
+  --x-cream: #faf6f0;
+  --x-beige: #f1eadf;
+  --x-ink: #1c1c1a;
+  --x-text: #4a4a45;
+  --x-muted: #7a786f;
+  --x-line: #e8e0d3;
+
+  background: var(--x-cream);
+  color: var(--x-text);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.55;
+  min-height: 100vh;
+  padding-bottom: var(--xmas-bar-h, 0px);
+}
+.xmas *,
+.xmas *::before,
+.xmas *::after { box-sizing: border-box; }
+.xmas a,
+.xmas span,
+.xmas button { font-family: inherit !important; }
+.xmas p { color: inherit; line-height: 1.55; margin: 0; }
+.xmas h1,
+.xmas h2,
+.xmas h3 {
+  font-family: var(--font-poppins), system-ui, sans-serif;
+  color: var(--x-ink);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+.xmas img { display: block; max-width: 100%; }
+
+.xmas .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+.xmas .sec { padding: 64px 0; }
+.xmas .kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--x-red);
+  margin-bottom: 8px;
+}
+.xmas .h2 { font-size: clamp(26px, 3.4vw, 34px); font-weight: 700; line-height: 1.15; }
+.xmas .lede { margin-top: 8px; max-width: 620px; color: var(--x-text); font-size: 15px; }
+.xmas .link { color: var(--x-red); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.xmas .link:hover { text-decoration: underline; }
+.xmas .head-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+
+/* ── Buttons ── */
+.xmas .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 13px 26px;
+  font-size: 15px;
+  font-weight: 700;
+  border: 0;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease;
+  text-align: center;
+}
+.xmas .btn:hover { filter: brightness(1.07); }
+.xmas .btn:active { transform: translateY(1px); }
+.xmas .btn-red { background: var(--x-red); color: #fff !important; }
+.xmas .btn-white { background: #fff; color: var(--x-green) !important; }
+.xmas .btn-green { background: var(--x-green); color: #fff !important; }
+.xmas .btn-block { display: flex; width: 100%; }
+.xmas .btn * { color: inherit !important; }
+
+/* ── Top bar + header ── */
+.xmas .topbar {
+  background: var(--x-red);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  padding: 7px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.xmas .topbar .clock {
+  background: var(--x-green);
+  border-radius: 6px;
+  padding: 2px 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.xmas .hdr { background: var(--x-cream); border-bottom: 1px solid var(--x-line); }
+.xmas .hdr .wrap { display: flex; justify-content: space-between; align-items: center; height: 62px; }
+.xmas .hdr .back { font-size: 14px; color: var(--x-text); font-weight: 500; }
+.xmas .hdr .back:hover { color: var(--x-ink); }
+
+/* ── Hero ── */
+.xmas .hero {
+  background-color: var(--x-green);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: #fff;
+}
+.xmas .hero .wrap {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 48px;
+  align-items: center;
+  padding-top: 56px;
+  padding-bottom: 56px;
+}
+.xmas .pill {
+  display: inline-block;
+  background: var(--x-gold);
+  color: var(--x-ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 6px 13px;
+}
+.xmas .hero h1 { color: #fff; font-size: clamp(34px, 5vw, 50px); line-height: 1.06; font-weight: 700; margin-top: 18px; }
+.xmas .hero .sub { margin-top: 16px; max-width: 470px; font-size: 16px; color: rgba(255, 255, 255, 0.86); }
+.xmas .hero .sub b { color: #fff; }
+.xmas .hero .ctas { margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap; }
+
+.xmas .today {
+  background: #fff;
+  color: var(--x-ink);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.45);
+  max-width: 400px;
+  width: 100%;
+  justify-self: end;
+}
+.xmas .today-top { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 12px; font-weight: 700; font-size: 14px; }
+.xmas .tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+.xmas .tag-red { background: var(--x-red); color: #fff; }
+.xmas .tag-green { background: var(--x-green-2); color: #fff; }
+.xmas .tag-gold { background: var(--x-gold); color: var(--x-ink); }
+.xmas .today-img {
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  background: var(--x-beige);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.xmas .today-img img { width: 100%; height: 100%; object-fit: contain; }
+.xmas .today-name { margin-top: 14px; padding: 0 4px; font-weight: 700; font-size: 16px; line-height: 1.3; }
+.xmas .today-meta { padding: 2px 4px 0; font-size: 12.5px; color: var(--x-muted); }
+.xmas .today .btn { margin-top: 14px; }
+.xmas .today-note { margin-top: 10px; text-align: center; font-size: 12px; color: var(--x-muted); }
+
+/* ── Calendar ── */
+.xmas .cal { margin-top: 28px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.xmas .tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px dashed #dcd3c4;
+  border-radius: 14px;
+  padding: 12px;
+  min-height: 196px;
+  color: var(--x-ink);
+}
+.xmas a.tile:hover { border-color: var(--x-green); }
+.xmas .tile.is-today { border: 2px solid var(--x-red); }
+.xmas .tile.is-past { border-style: solid; border-color: var(--x-line); }
+.xmas .tile-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; }
+.xmas .tile-art { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px 0; }
+.xmas .tile-art svg { width: 62px; height: 62px; }
+.xmas .tile-art img { width: 100%; max-height: 110px; object-fit: contain; border-radius: 8px; }
+.xmas .tile-foot { font-size: 12px; color: var(--x-muted); line-height: 1.35; }
+.xmas .tile.is-today .tile-foot { color: var(--x-ink); }
+
+/* ── Price ── */
+.xmas .price-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+.xmas .price-card {
+  background: #fff;
+  border: 1.5px solid var(--x-green);
+  border-radius: 20px;
+  padding: 26px;
+}
+.xmas .price-row { display: flex; align-items: baseline; gap: 12px; }
+.xmas .price-was { font-size: 17px; color: var(--x-muted); text-decoration: line-through; }
+.xmas .price-now { font-family: var(--font-poppins), sans-serif; font-size: 46px; font-weight: 700; color: var(--x-red); line-height: 1; }
+.xmas .price-term { margin-top: 8px; font-size: 13px; color: var(--x-muted); }
+.xmas .ticks { list-style: none; margin: 18px 0 22px; padding: 0; display: grid; gap: 9px; }
+.xmas .ticks li { display: flex; gap: 10px; font-size: 14px; color: var(--x-ink); }
+.xmas .ticks svg { flex: none; margin-top: 3px; color: var(--x-green); }
+.xmas .fine { margin-top: 10px; text-align: center; font-size: 12px; color: var(--x-muted); }
+
+/* ── Categories ── */
+.xmas .cats { margin-top: 28px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.xmas .cat { background: #fff; border: 1px solid var(--x-line); border-radius: 16px; padding: 8px 8px 12px; color: var(--x-ink); }
+.xmas .cat:hover { border-color: var(--x-green); }
+.xmas .cat-img { aspect-ratio: 4 / 3; border-radius: 10px; background: var(--x-beige); overflow: hidden; }
+.xmas .cat-img img { width: 100%; height: 100%; object-fit: contain; }
+.xmas .cat-name { margin: 10px 4px 0; font-weight: 700; font-size: 15px; }
+.xmas .cat-count { margin: 2px 4px 0; font-size: 12.5px; color: var(--x-muted); }
+.xmas .cat-all { display: none; }
+.xmas .seasons { margin-top: 16px; background: var(--x-beige); border-radius: 16px; padding: 16px; }
+.xmas .seasons p { font-weight: 700; color: var(--x-ink); font-size: 14px; }
+.xmas .chips { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+.xmas .chip { background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 12.5px; color: var(--x-text); }
+.xmas .chip b { color: var(--x-ink); }
+
+/* ── New every day ── */
+.xmas .band-white { background: #fff; border-top: 1px solid var(--x-line); }
+.xmas .stats { margin-top: 26px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.xmas .stat { background: var(--x-cream); border-radius: 14px; padding: 18px; }
+.xmas .stat b { display: block; font-family: var(--font-poppins), sans-serif; font-size: 26px; color: var(--x-green); line-height: 1.2; }
+.xmas .stat.hot b { color: var(--x-red); }
+.xmas .stat span { font-size: 13.5px; color: var(--x-text); }
+.xmas .newest { margin-top: 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.xmas .pcard { color: var(--x-ink); }
+.xmas .pcard-img { aspect-ratio: 1 / 1; border-radius: 14px; background: var(--x-beige); overflow: hidden; }
+.xmas .pcard-img img { width: 100%; height: 100%; object-fit: contain; transition: transform 0.25s ease; }
+.xmas .pcard:hover .pcard-img img { transform: scale(1.03); }
+.xmas .pcard-name { margin-top: 8px; font-weight: 600; font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.xmas .pcard-meta { margin-top: 2px; font-size: 12px; color: var(--x-muted); }
+
+/* ── Quick gifts ── */
+.xmas .band-beige { background: var(--x-beige); }
+.xmas .gifts { margin-top: 22px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.xmas .gift { background: #fff; border-radius: 14px; padding: 8px 8px 12px; color: var(--x-ink); }
+.xmas .gift-img { aspect-ratio: 1 / 1; border-radius: 10px; background: var(--x-cream); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.xmas .gift-img img { width: 100%; height: 100%; object-fit: contain; }
+.xmas .gift-img svg { width: 52px; height: 52px; }
+.xmas .gift p { margin: 8px 4px 0; font-size: 12.5px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ── Reviews ── */
+.xmas .badge-soft { background: #fff; border: 1px solid var(--x-line); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; color: var(--x-ink); }
+.xmas .badge-soft:hover { border-color: var(--x-green); }
+.xmas .reviews { margin-top: 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.xmas .review { background: #fff; border: 1px solid var(--x-line); border-radius: 16px; padding: 10px 10px 16px; }
+.xmas .review-img { aspect-ratio: 4 / 3; border-radius: 10px; background: var(--x-beige); overflow: hidden; }
+.xmas .review-img img { width: 100%; height: 100%; object-fit: cover; }
+.xmas .stars { margin: 12px 4px 0; color: #c8962c; letter-spacing: 2px; font-size: 14px; }
+.xmas .review-text { margin: 6px 4px 0; color: var(--x-ink); font-size: 14.5px; }
+.xmas .review-by { margin: 10px 4px 0; font-size: 12.5px; color: var(--x-muted); }
+.xmas .review-by b { color: var(--x-ink); }
+
+/* ── FAQ ── */
+.xmas .faq-grid { display: grid; grid-template-columns: 1fr 1.65fr; gap: 32px; }
+.xmas .faq details { border-bottom: 1px solid var(--x-line); padding: 15px 0; }
+.xmas .faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; font-weight: 600; color: var(--x-ink); font-size: 15px; }
+.xmas .faq summary::-webkit-details-marker { display: none; }
+.xmas .faq summary i { font-style: normal; color: var(--x-red); font-size: 20px; line-height: 1; transition: transform 0.2s ease; }
+.xmas .faq details[open] summary i { transform: rotate(45deg); }
+.xmas .faq details p { margin-top: 8px; font-size: 14.5px; }
+
+/* ── Final call + small print ── */
+.xmas .final { background: var(--x-green); color: #fff; text-align: center; }
+.xmas .final h2 { color: #fff; font-size: clamp(26px, 3.6vw, 36px); font-weight: 700; }
+.xmas .final p { margin-top: 8px; color: rgba(255, 255, 255, 0.88); }
+.xmas .final .btn { margin-top: 20px; }
+.xmas .final .ends { margin-top: 14px; color: var(--x-gold); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
+.xmas .print { padding: 24px 0 40px; font-size: 12px; color: var(--x-muted); }
+.xmas .print .links { margin-top: 10px; display: flex; gap: 16px; flex-wrap: wrap; }
+.xmas .print a:hover { text-decoration: underline; }
+
+/* ── Phone sticky bar ── */
+.xmas .sticky {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  height: 64px;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  background: #fff;
+  border-top: 1px solid var(--x-line);
+  box-shadow: 0 -8px 24px -12px rgba(0, 0, 0, 0.25);
+}
+.xmas .sticky .p { line-height: 1.2; }
+.xmas .sticky .p b { color: var(--x-red); font-size: 18px; font-family: var(--font-poppins), sans-serif; }
+.xmas .sticky .p s { color: var(--x-muted); font-size: 13px; margin-left: 6px; }
+.xmas .sticky .p small { display: block; color: var(--x-muted); font-size: 11.5px; }
+.xmas .sticky .btn { padding: 10px 16px; font-size: 14px; }
+
+/* ── Responsive ── */
+@media (max-width: 1024px) {
+  .xmas .cal { grid-template-columns: repeat(4, 1fr); }
+  .xmas .gifts { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 860px) {
+  .xmas .hero .wrap { grid-template-columns: 1fr; gap: 32px; padding-top: 40px; padding-bottom: 40px; }
+  .xmas .today { justify-self: center; }
+  .xmas .price-grid,
+  .xmas .faq-grid { grid-template-columns: 1fr; gap: 24px; }
+  .xmas .cats { grid-template-columns: repeat(3, 1fr); }
+  .xmas .cats .cat:nth-child(n + 7) { display: none; }
+  .xmas .cat-all { display: inline-block; margin-top: 12px; }
+  .xmas .stats,
+  .xmas .newest { grid-template-columns: repeat(2, 1fr); }
+  .xmas .reviews { grid-template-columns: 1fr; }
+  .xmas .reviews .review:nth-child(n + 2) { display: none; }
+}
+@media (max-width: 767px) {
+  .xmas .sticky.on { display: flex; }
+}
+@media (max-width: 640px) {
+  .xmas .sec { padding: 44px 0; }
+  .xmas .cal { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .xmas .tile { min-height: 170px; }
+  .xmas .cats { grid-template-columns: repeat(2, 1fr); }
+  .xmas .gifts { grid-template-columns: repeat(2, 1fr); }
+  .xmas .hero .ctas .btn { width: 100%; }
+  .xmas .topbar .msg-long { display: none; }
+}

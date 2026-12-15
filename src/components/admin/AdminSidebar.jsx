@@ -355,6 +355,11 @@ export default function AdminSidebar({ isCollapsed, setIsCollapsed }) {
               icon: 'ri-price-tag-3-line',
             },
             {
+              href: '/admin/countdown',
+              label: 'Countdown',
+              icon: 'ri-gift-line',
+            },
+            {
               href: '/admin/links-page',
               label: 'Links Page',
               icon: 'ri-instagram-line',

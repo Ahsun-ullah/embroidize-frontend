@@ -25,7 +25,11 @@ export default function SiteTopBar() {
   const offer = useCurrentOffer('topBar');
   const pathname = usePathname() || '';
   // Offer landing pages carry their own top bar.
-  const onOfferLanding = pathname === '/black-friday' || pathname.startsWith('/offers/');
+  const onOfferLanding =
+    pathname === '/black-friday' ||
+    pathname === '/christmas' ||
+    pathname.startsWith('/offers/') ||
+    (!!offer?.landingPath && pathname === offer.landingPath);
 
   // Wait for the account check before showing anything, or a lapsed
   // subscriber sees the event strip flash and then get replaced.
