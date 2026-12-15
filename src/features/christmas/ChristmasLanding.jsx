@@ -149,16 +149,33 @@ async function firstProduct(search, filters, reject = null) {
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
+const isOfferOpen = (offer, now = Date.now()) =>
+  !!offer && (offer.phase === 'public' || offer.phase === 'early') && new Date(offer.endsAt).getTime() > now;
+
+/**
+ * The countdown's own offer while it is on; once it is over, whatever offer the
+ * site is running (the year-end price from Dec 25), so the page keeps selling
+ * at the live price without anyone re-linking it at midnight.
+ * `priceLabel` names the price in the copy: "Christmas price" for the
+ * countdown's own offer, "Year-end price" for a later December one.
+ */
 export async function loadChristmas() {
   const countdown = await getCountdown(COUNTDOWN_SLUG);
-  const offer = countdown?.offerSlug
-    ? await getOfferBySlug(countdown.offerSlug)
-    : await getCurrentOffer();
-  return { countdown, offer };
+  const linked = countdown?.offerSlug ? await getOfferBySlug(countdown.offerSlug) : null;
+  let offer = linked;
+  if (!isOfferOpen(linked)) {
+    const current = await getCurrentOffer().catch(() => null);
+    if (isOfferOpen(current)) offer = current;
+    else if (!offer) offer = current;
+  }
+  const own = !!offer && (!linked || offer.slug === linked.slug);
+  const december = new Date().toLocaleString('en-US', { month: 'numeric', timeZone: 'America/New_York' }) === '12';
+  const priceLabel = own ? 'Christmas price' : december ? 'Year-end price' : 'Special price';
+  return { countdown, offer, offerOpen: isOfferOpen(offer), priceLabel };
 }
 
 export default async function ChristmasLanding() {
-  const { countdown, offer } = await loadChristmas();
+  const { countdown, offer, offerOpen, priceLabel } = await loadChristmas();
 
   const [site, plans, filters, newestRes, featured] = await Promise.all([
     getSiteConfig().catch(() => ({})),
@@ -169,9 +186,6 @@ export default async function ChristmasLanding() {
     getFeaturedReviews().catch(() => ({ reviews: [] })),
   ]);
 
-  const now = Date.now();
-  const offerOpen =
-    !!offer && (offer.phase === 'public' || offer.phase === 'early') && new Date(offer.endsAt).getTime() > now;
   const yearly = plans.find((p) => p.billingInterval === 'year' && p.isActive !== false) || null;
   const regularCents = offer?.regularPriceCents ?? (yearly ? Math.round(Number(yearly.price) * 100) : null);
   const priceCents = offerOpen ? offer.offerPriceCents : regularCents;
@@ -302,7 +316,7 @@ export default async function ChristmasLanding() {
         {offerOpen ? (
           <>
             <span>
-              Christmas price: 1 year of Pro {price}
+              {priceLabel}: 1 year of Pro {price}
               <span className='msg-long'> · ends {endDay}</span>
             </span>
             <span className='clock'>
@@ -481,11 +495,11 @@ export default async function ChristmasLanding() {
         <section className='sec' id='price' style={{ paddingTop: total > 0 ? 8 : undefined }}>
           <div className='wrap price-grid'>
             <div>
-              <span className='kicker'>{offerOpen ? 'Christmas price' : 'Embroidize Pro'}</span>
+              <span className='kicker'>{offerOpen ? priceLabel : 'Embroidize Pro'}</span>
               <h2 className='h2'>Every design, all year, for {price}</h2>
               <p className='lede'>
                 Stitch your Christmas gifts now and keep going all year.
-                {offerOpen && ` The Christmas price ends ${endDay} ${endAt}.`}
+                {offerOpen && ` The ${priceLabel.toLowerCase()} ends ${endDay} ${endAt}.`}
               </p>
             </div>
             <div className='price-card'>
@@ -704,7 +718,7 @@ export default async function ChristmasLanding() {
       {/* ══ Final call ══ */}
       <section className='sec final'>
         <div className='wrap'>
-          <h2>{offerOpen ? `The Christmas price ends ${endDay}` : 'Every design, all year'}</h2>
+          <h2>{offerOpen ? `The ${priceLabel.toLowerCase()} ends ${endDay}` : 'Every design, all year'}</h2>
           {price && (
             <p>
               1 year of Embroidize Pro for {price}
