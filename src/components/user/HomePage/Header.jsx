@@ -8,6 +8,7 @@ import { Suspense, useState } from 'react';
 
 import CategoryMenu from '@/components/Common/CategoryMenu';
 import SearchBox from '@/components/Common/SearchBox';
+import SeasonalSlot from '@/features/seasonal/SeasonalSlot';
 
 const mainLogo = '/logo-black.png';
 const mobileLogo = '/favicon.png';
@@ -93,6 +94,8 @@ export const Header = () => {
                   sizes='(min-width: 640px) 110px'
                   className='object-contain hidden sm:block'
                 />
+                {/* Seasonal decoration (e.g. a Santa hat); nothing off-season. */}
+                <SeasonalSlot part='LogoHat' />
               </Link>
 
               <button
@@ -150,6 +153,7 @@ export const Header = () => {
               justify='end'
               className='flex flex-[0_0_auto] items-center gap-1 sm:gap-2 md:gap-3'
             >
+              <SeasonalSlot part='Badge' />
               <Link
                 href='/subscriptions'
                 prefetch={false}
@@ -194,6 +198,7 @@ export const Header = () => {
       </div>
 
       <Divider className='bg-gray-300' />
+      <SeasonalSlot part='Garland' />
     </>
   );
 };

@@ -428,6 +428,11 @@ export default function AdminSidebar({ isCollapsed, setIsCollapsed }) {
               icon: 'ri-facebook-circle-line',
             },
             {
+              href: '/admin/settings/seasonal-theme',
+              label: 'Seasonal Theme',
+              icon: 'ri-snowflake-line',
+            },
+            {
               label: 'Financial',
               icon: 'ri-lock-2-fill',
               items: [

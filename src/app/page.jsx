@@ -9,6 +9,7 @@ import CustomDigitizingBanner from '@/components/user/HomePage/CustomDigitizingB
 import Footer from '@/components/user/HomePage/Footer';
 import Header from '@/components/user/HomePage/Header';
 import HeroMembershipCard from '@/components/user/HomePage/HeroMembershipCard';
+import SeasonalSlot from '@/features/seasonal/SeasonalSlot';
 import HomeSection, { HOME_GRID } from '@/components/user/HomePage/HomeSection';
 import MostFavoritedDesigns from '@/components/user/HomePage/MostFavoritedDesigns';
 import PopularDesign from '@/components/user/HomePage/PopularDesign';
@@ -141,6 +142,8 @@ export default async function Home() {
       </Suspense>
 
       <section className='relative overflow-hidden border-b border-black/5 bg-white bg-[url("/hero-bg.svg")] bg-cover bg-center'>
+        {/* Seasonal snow flurry over the hero only (never over design cards). */}
+        <SeasonalSlot part='Snow' />
         {/* Stitched flowers pinned to the top corners; kept out of the
             background SVG because bg-cover crops its sides on narrow screens. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}

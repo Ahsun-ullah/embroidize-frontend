@@ -26,6 +26,8 @@ const DEFAULTS = {
   facebookGroupMembers: '',
   // [{ credits, priceCents }] — prices the bonus credits an offer gives away.
   creditPacks: [],
+  // { theme, endsAt } while seasonal decorations are on (Settings → Seasonal theme).
+  seasonalTheme: null,
 };
 
 const SiteConfigContext = createContext(DEFAULTS);
@@ -53,6 +55,7 @@ export default function SiteConfigProvider({ children }) {
           facebookGroupUrl: data.data.facebookGroupUrl || '',
           facebookGroupMembers: data.data.facebookGroupMembers || '',
           creditPacks: Array.isArray(data.data.creditPacks) ? data.data.creditPacks : [],
+          seasonalTheme: data.data.seasonalTheme?.theme ? data.data.seasonalTheme : null,
         });
       } catch {
         // Keep the defaults. Nothing here is load-bearing enough to surface.
