@@ -59,7 +59,10 @@ const ProductCard = React.memo(function ProductCard({ item, index = 0 }) {
   const isFreeTier = item?.isFree === true;
   // Added within the badge window. Shared with the Recent tab's vocabulary so
   // "new" means one thing across the site.
-  const isNew = isNewProduct(item?.createdAt, newBadgeDays);
+  // Publish date (when it went live), not upload date: a draft published
+  // today is new today. Older API responses without it fall back to upload.
+  const liveSince = item?.publishedAt || item?.createdAt;
+  const isNew = isNewProduct(liveSince, newBadgeDays);
 
   const isLCP = index === 0;
   const isAdmin = userInfoData?.role === 'admin';
@@ -157,7 +160,7 @@ const ProductCard = React.memo(function ProductCard({ item, index = 0 }) {
                   old and six days old are not the same news. Amber ties it to
                   the chip so the pair reads as one signal. */}
               <span className='truncate text-[11px] font-medium text-neutral-500'>
-                {addedAgoLabel(item?.createdAt)}
+                {addedAgoLabel(liveSince)}
               </span>
             </span>
           )}

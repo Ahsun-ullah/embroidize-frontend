@@ -45,12 +45,18 @@ import {
 } from '@/lib/redux/admin/categoryAndSubcategory/categoryAndSubcategorySlice';
 import { useDeleteProductMutation } from '@/lib/redux/admin/protectedProducts/protectedProductSlice';
 import { slugify } from '@/utils/functions/page';
+import PublishScheduleModal, {
+  prettyTime,
+  sendPublishing,
+  warnNoFiles,
+} from './PublishScheduleModal';
 
 // Publish state. Kept out of the component so the option objects keep their
 // identity across renders — react-select compares by reference.
 const STATUS_OPTIONS = [
   { value: 'active', label: 'Active' },
   { value: 'inactive', label: 'Inactive' },
+  { value: 'scheduled', label: 'Scheduled' },
 ];
 
 // React-Select Custom Styles
@@ -81,6 +87,11 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
   // hundred idle modals on a full page.
   const [pinProductId, setPinProductId] = useState(null);
   const [isBulkPinOpen, setIsBulkPinOpen] = useState(false);
+
+  // Publishing: ids being scheduled (modal open while non-null) + busy flag
+  // for Publish now / Cancel schedule.
+  const [scheduleIds, setScheduleIds] = useState(null);
+  const [isPublishing, setIsPublishing] = useState(false);
 
   // Bundle Modal State
   const [isBundleModalOpen, setIsBundleModalOpen] = useState(false);
@@ -381,6 +392,28 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
     }
   };
 
+  // Publish now / cancel schedule for one design or the selection.
+  const runPublishing = useCallback(
+    async (action, ids) => {
+      if (!ids?.length) return;
+      setIsPublishing(true);
+      try {
+        const json = await sendPublishing({ ids, action });
+        SuccessToast('Done', json.message, 3000);
+        warnNoFiles(json.data?.noFiles);
+        startTransition(() => {
+          setSelectedKeys(new Set([]));
+          router.refresh();
+        });
+      } catch (err) {
+        ErrorToast('Error', err.message, 4000);
+      } finally {
+        setIsPublishing(false);
+      }
+    },
+    [router],
+  );
+
   const renderProductCard = useCallback(
     (product, isSelected) => {
       const slug = product.slug;
@@ -538,6 +571,24 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
               />
             </div>
 
+            {/* Publish date / schedule */}
+            {product.isActive === false && product.publishAt ? (
+              <p className='rounded-md border border-dashed border-gray-400 px-2 py-1 text-center text-[11px] font-semibold text-gray-800'>
+                {new Date(product.publishAt).getTime() < Date.now() - 2 * 60 * 1000
+                  ? 'Overdue — no design files?'
+                  : `Scheduled · ${prettyTime(product.publishAt)}`}
+              </p>
+            ) : product.isActive !== false && product.publishedAt ? (
+              <p className='text-center text-[11px] text-gray-500'>
+                Live since{' '}
+                {new Date(product.publishedAt).toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                })}
+              </p>
+            ) : null}
+
             {/* Actions */}
             <div className='mt-auto flex items-center gap-2 pt-1'>
               <Button
@@ -561,6 +612,30 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
                   >
                     Edit
                   </DropdownItem>
+                  {product.isActive === false && (
+                    <DropdownItem
+                      key='publish-now'
+                      onPress={() => runPublishing('publish', [product._id])}
+                    >
+                      Publish now
+                    </DropdownItem>
+                  )}
+                  {product.isActive === false && (
+                    <DropdownItem
+                      key='schedule'
+                      onPress={() => setScheduleIds([product._id])}
+                    >
+                      {product.publishAt ? 'Change schedule' : 'Schedule publish'}
+                    </DropdownItem>
+                  )}
+                  {product.isActive === false && product.publishAt && (
+                    <DropdownItem
+                      key='cancel-schedule'
+                      onPress={() => runPublishing('cancel', [product._id])}
+                    >
+                      Cancel schedule
+                    </DropdownItem>
+                  )}
                   <DropdownItem
                     key='pin'
                     onPress={() => setPinProductId(product._id)}
@@ -582,7 +657,7 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
         </div>
       );
     },
-    [deleteProduct, router, toggleSelect, setPinProductId],
+    [deleteProduct, router, toggleSelect, setPinProductId, runPublishing],
   );
 
   const topContent = useMemo(
@@ -679,7 +754,7 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
               {selectedIds.length} item{selectedIds.length > 1 ? 's' : ''}{' '}
               selected
             </span>
-            <div className='flex gap-2 ml-auto'>
+            <div className='flex flex-wrap gap-2 ml-auto'>
               <Button
                 size='sm'
                 color='primary'
@@ -712,6 +787,29 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
               >
                 Pin to Pinterest
               </Button>
+              <Button
+                size='sm'
+                className='bg-gray-900 text-white'
+                isLoading={isPublishing}
+                onPress={() => runPublishing('publish', selectedIds)}
+              >
+                Publish now
+              </Button>
+              <Button
+                size='sm'
+                variant='bordered'
+                onPress={() => setScheduleIds(selectedIds)}
+              >
+                Schedule…
+              </Button>
+              <Button
+                size='sm'
+                variant='light'
+                isLoading={isPublishing}
+                onPress={() => runPublishing('cancel', selectedIds)}
+              >
+                Cancel schedule
+              </Button>
             </div>
           </div>
         )}
@@ -736,6 +834,9 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
       onStatusChange,
       handleClearAllFilters,
       handleOpenBundleModal,
+      isPublishing,
+      runPublishing,
+      selectedIds,
     ],
   );
 
@@ -921,6 +1022,21 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
           isOpen={!!pinProductId}
           onClose={() => setPinProductId(null)}
           productId={pinProductId}
+        />
+      )}
+
+      {scheduleIds && (
+        <PublishScheduleModal
+          isOpen={!!scheduleIds}
+          productIds={scheduleIds}
+          onClose={(saved) => {
+            setScheduleIds(null);
+            if (saved)
+              startTransition(() => {
+                setSelectedKeys(new Set([]));
+                router.refresh();
+              });
+          }}
         />
       )}
 
