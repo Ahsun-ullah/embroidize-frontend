@@ -28,6 +28,8 @@ const DEFAULTS = {
   creditPacks: [],
   // { theme, endsAt } while seasonal decorations are on (Settings → Seasonal theme).
   seasonalTheme: null,
+  // { startsAt, endsAt, message } while support is on vacation (Settings → Away mode).
+  awayMode: null,
 };
 
 const SiteConfigContext = createContext(DEFAULTS);
@@ -56,6 +58,7 @@ export default function SiteConfigProvider({ children }) {
           facebookGroupMembers: data.data.facebookGroupMembers || '',
           creditPacks: Array.isArray(data.data.creditPacks) ? data.data.creditPacks : [],
           seasonalTheme: data.data.seasonalTheme?.theme ? data.data.seasonalTheme : null,
+          awayMode: data.data.awayMode || null,
         });
       } catch {
         // Keep the defaults. Nothing here is load-bearing enough to surface.

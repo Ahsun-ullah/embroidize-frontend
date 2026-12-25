@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ContactUsForm } from '@/components/Common/ContactUsForm';
 import Footer from '@/components/user/HomePage/Footer';
 import Header from '@/components/user/HomePage/Header';
+import { AwayPageNote } from '@/features/awayMode/AwayNotice';
 
 export const metadata = {
   title: 'Contact Embroidize – Customer Support',
@@ -44,6 +45,10 @@ const ContactUsPage = () => {
             Need help with a design or having trouble with a file? Our team is
             here to assist you.
           </p>
+        </div>
+        {/* Vacation note (Settings → Away mode); renders nothing otherwise. */}
+        <div className='mx-auto max-w-3xl'>
+          <AwayPageNote extra='You can still send us a message below. It reaches us, and we will reply as soon as we are back.' />
         </div>
         {/* /* QUICK CONTACT INFO */}
         <section className='grid md:grid-cols-3 gap-6 mb-14'>

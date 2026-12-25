@@ -433,6 +433,11 @@ export default function AdminSidebar({ isCollapsed, setIsCollapsed }) {
               icon: 'ri-snowflake-line',
             },
             {
+              href: '/admin/settings/away-mode',
+              label: 'Away Mode',
+              icon: 'ri-plane-line',
+            },
+            {
               label: 'Financial',
               icon: 'ri-lock-2-fill',
               items: [

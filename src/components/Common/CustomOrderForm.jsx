@@ -1,5 +1,6 @@
 'use client';
 
+import { AwayPageNote } from '@/features/awayMode/AwayNotice';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useCallback, useRef, useState } from 'react';
@@ -219,6 +220,8 @@ export default function CustomOrderForm() {
 
   return (
     <div className='mx-auto max-w-2xl'>
+      {/* Vacation note (Settings → Away mode). Orders are still accepted. */}
+      <AwayPageNote extra='You can still place your order now. We will send your quote as soon as we are back.' />
       {/* Drag & Drop file upload (required) */}
       <div
         onDragEnter={handleDrag}

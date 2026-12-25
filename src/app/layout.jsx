@@ -1,6 +1,7 @@
 import SiteTopBar from '@/components/Common/SiteTopBar';
 import ScrollToTopBottom from '@/components/Common/ScrollToTopBottom';
 import WhatsAppButton from '@/components/Common/WhatsAppButton';
+import AwayNotice from '@/features/awayMode/AwayNotice';
 import OfferExitPopup from '@/components/Common/Offer/OfferExitPopup';
 import OfferMobileBar from '@/components/Common/Offer/OfferMobileBar';
 import FirstTouchCapture from '@/components/Common/FirstTouchCapture';
@@ -138,6 +139,8 @@ export default function RootLayout({ children }) {
                   warning when it applies (so a lapsed subscriber sees it on the
                   design page they actually landed on), otherwise the seasonal
                   event strip (Admin → Content → Event Promotions). Never both. */}
+              {/* Vacation notice (Settings → Away mode); also hides Crisp. */}
+              <AwayNotice />
               <SiteTopBar />
               <main
                 id='main-content'

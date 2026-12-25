@@ -2,6 +2,8 @@
 
 import { ErrorToast } from '@/components/Common/ErrorToast';
 import { SuccessToast } from '@/components/Common/SuccessToast';
+import { AwayPageNote } from '@/features/awayMode/AwayNotice';
+import { useSiteConfig } from '@/lib/providers/SiteConfigProvider';
 import Cookies from 'js-cookie';
 import { useEffect, useRef, useState } from 'react';
 
@@ -49,6 +51,9 @@ export default function PaymentHelpForm({
   // on the pricing page sends people here already in credit mode.
   initialType = 'subscription',
 }) {
+  // Away mode: manual payments need a person to confirm them, so the form
+  // steps aside while support is on vacation (card checkout keeps working).
+  const { awayMode } = useSiteConfig();
   const [requestType, setRequestType] = useState(initialType);
   const [plans, setPlans] = useState(plansProp?.length ? plansProp : []);
   const [planId, setPlanId] = useState('');
@@ -205,6 +210,12 @@ export default function PaymentHelpForm({
       setSending(false);
     }
   };
+
+  if (awayMode) {
+    return (
+      <AwayPageNote extra='Manual payment requests reopen when we are back. You can still subscribe or buy credits by card at checkout right now.' />
+    );
+  }
 
   if (sent) {
     return (
