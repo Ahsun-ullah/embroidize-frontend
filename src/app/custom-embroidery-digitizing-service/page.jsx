@@ -483,6 +483,7 @@ export default async function CustomEmbroideryOrderPage() {
                       </blockquote>
                     )}
                     {r.image?.url && (
+                      // eslint-disable-next-line @next/next/no-img-element -- CDN image, already sized; next/image would route it through the droplet image optimiser
                       <img
                         src={r.image.url}
                         alt={`Photo shared by ${r.name || 'a customer'}`}

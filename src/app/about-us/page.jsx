@@ -65,6 +65,7 @@ export default function AboutUsPage() {
               </p>
             </div>
 
+            {/* eslint-disable-next-line @next/next/no-img-element -- CDN image, already sized; next/image would route it through the droplet image optimiser */}
             <img
               src='https://embroidize.com/og-banner.jpg'
               alt='Embroidery designs'

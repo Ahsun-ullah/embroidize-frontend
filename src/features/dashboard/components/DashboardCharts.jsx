@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   CartesianGrid,
   Legend,
@@ -82,10 +82,10 @@ export default function DashboardCharts({
   locationData = [],
 }) {
   const [filter, setFilter] = useState('all');
-  const [customRange, setCustomRange] = useState(null);
+  const [, setCustomRange] = useState(null);
 
   // --- Filtering Logic ---
-  const filterDataByDate = (data) => {
+  const filterDataByDate = useCallback((data) => {
     if (!data || data.length === 0) return [];
 
     const now = new Date();
@@ -110,16 +110,16 @@ export default function DashboardCharts({
     }
 
     return data.filter((item) => new Date(item.date) >= startDate);
-  };
+  }, [filter]);
 
   const filteredUserData = useMemo(
     () => filterDataByDate(userData),
-    [userData, filter, customRange],
+    [userData, filterDataByDate],
   );
   
   const filteredDownloadData = useMemo(
     () => filterDataByDate(downloadData),
-    [downloadData, filter, customRange],
+    [downloadData, filterDataByDate],
   );
 
   // --- Limit Country Data (Top 15) ---

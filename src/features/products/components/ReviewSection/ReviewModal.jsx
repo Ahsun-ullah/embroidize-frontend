@@ -156,6 +156,7 @@ export default function ReviewModal({ isOpen, onClose, onSubmit, initialData = n
               {/* Existing images (edit mode) */}
               {existingImages.map((img) => (
                 <div key={img.public_id} className='relative w-20 h-20 rounded-xl overflow-hidden border border-gray-200'>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- CDN image, already sized; next/image would route it through the droplet image optimiser */}
                   <img src={img.url} alt='review' className='w-full h-full object-cover' />
                   <button
                     type='button'
@@ -172,6 +173,7 @@ export default function ReviewModal({ isOpen, onClose, onSubmit, initialData = n
               {/* New image previews */}
               {newPreviews.map((p, i) => (
                 <div key={i} className='relative w-20 h-20 rounded-xl overflow-hidden border border-amber-300'>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local file preview (blob/data URL); next/image cannot optimise it */}
                   <img src={p.previewUrl} alt='preview' className='w-full h-full object-cover' />
                   <button
                     type='button'

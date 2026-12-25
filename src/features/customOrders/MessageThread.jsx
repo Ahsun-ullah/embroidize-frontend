@@ -140,6 +140,7 @@ export default function MessageThread({
                       target='_blank'
                       rel='noopener noreferrer'
                     >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- CDN image, already sized; next/image would route it through the droplet image optimiser */}
                       <img
                         src={m.image.url}
                         alt='Photo attachment'
@@ -186,6 +187,7 @@ export default function MessageThread({
         />
         {imagePreview && (
           <div className='flex items-start gap-3'>
+            {/* eslint-disable-next-line @next/next/no-img-element -- local file preview (blob/data URL); next/image cannot optimise it */}
             <img
               src={imagePreview}
               alt='Selected photo'

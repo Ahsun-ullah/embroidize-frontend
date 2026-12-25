@@ -153,6 +153,7 @@ function ImageLightbox({ src, alt, onClose }) {
           cursor: scale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-out',
         }}
       >
+        {/* eslint-disable-next-line @next/next/no-img-element -- product imagery stays a plain img (no optimiser re-encode) */}
         <img
           src={src}
           alt={alt}

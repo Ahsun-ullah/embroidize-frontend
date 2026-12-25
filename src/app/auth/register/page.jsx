@@ -18,7 +18,7 @@ import {
 } from '@/lib/redux/public/auth/authSlice';
 import { getApiErrorMessage } from '@/lib/utils/authErrors';
 import { Input } from '@heroui/react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 const mainLogo = '/logo-black.png';
 
@@ -32,8 +32,9 @@ const RegisterContent = () => {
 
   const router = useRouter();
 
-  // Dynamic import to avoid SSR issues
-  const { useSearchParams } = require('next/navigation');
+  // A plain import is fine: this component already renders inside the page's
+  // <Suspense>, which is what useSearchParams needs (the old require() bought
+  // nothing — the hook ran in render all the same).
   const searchParams = useSearchParams();
   const pathName = searchParams?.get('pathName') || '/';
 

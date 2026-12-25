@@ -45,7 +45,9 @@ export default function ChatIdentify() {
       };
       waitForCrisp();
     }
-  }, [userInfo?.email]);
+    // The refs make this run once per page load; name is listed so a name that
+    // arrives with the profile isn't read stale.
+  }, [userInfo?.email, userInfo?.name]);
 
   return null;
 }

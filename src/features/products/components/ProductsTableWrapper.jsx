@@ -464,15 +464,6 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
     }
   };
 
-  // --- Open Bundle Modal ---
-  const handleOpenBundleModal = () => {
-    if (selectedIds.length === 0) {
-      ErrorToast('Error', 'Please select at least one product', 3000);
-      return;
-    }
-    setIsBundleModalOpen(true);
-  };
-
   // Update bundleName handler. Currently unwired — the bundle modal sets the
   // name and slug inline.
   const _handleBundleNameChange = (value) => {
@@ -533,7 +524,7 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
     }
   };
 
-  const handleSetAdminChoice = async (status) => {
+  const handleSetAdminChoice = useCallback(async (status) => {
     if (selectedIds.length === 0) return;
     setIsUpdatingChoice(true);
     try {
@@ -570,7 +561,7 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
     } finally {
       setIsUpdatingChoice(false);
     }
-  };
+  }, [selectedIds, router]);
 
   // Publish now / cancel schedule for one design or the selection.
   const runPublishing = useCallback(
@@ -1258,14 +1249,12 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
       activeSortOption,
       updateURL,
       isPending,
-      selectedIds.length,
       onSearchChange,
       onSearchClear,
       onCategoryChange,
       onSubCategoryChange,
       onStatusChange,
       handleClearAllFilters,
-      handleOpenBundleModal,
       isPublishing,
       runPublishing,
       selectedIds,
@@ -1454,6 +1443,7 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
                 className='block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100'
               />
               {bundleImagePreview && (
+                // eslint-disable-next-line @next/next/no-img-element -- local file preview (blob/data URL); next/image cannot optimise it
                 <img
                   src={bundleImagePreview}
                   className='w-32 h-32 object-cover rounded-lg border-2'

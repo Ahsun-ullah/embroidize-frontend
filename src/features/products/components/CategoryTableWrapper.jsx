@@ -214,7 +214,7 @@ export default function CategoryTableWrapper({
       console.error(`Error rendering cell ${categoryColumnKey}:`, error);
       return <span>Error</span>;
     }
-  }, []);
+  }, [onOpen]);
 
   const subcategoryRenderCell = useCallback(
     (subcategoryItem, subcategoryColumnKey) => {
@@ -287,7 +287,7 @@ export default function CategoryTableWrapper({
         return <span>Error</span>;
       }
     },
-    [],
+    [subCategoryOnOpen],
   );
 
   return (

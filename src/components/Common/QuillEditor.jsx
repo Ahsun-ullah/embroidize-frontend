@@ -141,6 +141,15 @@ export default function QuillEditor({
   const containerRef = useRef(null);
   const quillRef = useRef(null);
   const fileInputRef = useRef(null);
+  // Latest value/onChange for the mount-once effect below. Listing them as
+  // its deps would tear down and rebuild the editor on every keystroke; the
+  // separate value-sync effect keeps the content in step after mount.
+  const valueRef = useRef(value);
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    valueRef.current = value;
+    onChangeRef.current = onChange;
+  });
   const [status, setStatus] = useState(null); // { kind: 'uploading' | 'error', text }
 
   // Insert one image at the current cursor (or end), with optional alt.
@@ -203,12 +212,14 @@ export default function QuillEditor({
   );
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    // Captured now: by cleanup time the ref may point at another node.
+    const container = containerRef.current;
+    if (!container) return;
 
     // Reset container
-    containerRef.current.innerHTML = '';
+    container.innerHTML = '';
     const editorDiv = document.createElement('div');
-    containerRef.current.appendChild(editorDiv);
+    container.appendChild(editorDiv);
 
     // Init Quill
     const quill = new Quill(editorDiv, {
@@ -378,13 +389,13 @@ export default function QuillEditor({
     quill.root.addEventListener('paste', onPaste, true);
 
     // Initial content
-    if (value) {
-      quill.clipboard.dangerouslyPasteHTML(value);
+    if (valueRef.current) {
+      quill.clipboard.dangerouslyPasteHTML(valueRef.current);
     }
 
     // Change handler
     const onTextChange = () => {
-      onChange?.(quill.root.innerHTML);
+      onChangeRef.current?.(quill.root.innerHTML);
     };
     quill.on('text-change', onTextChange);
 
@@ -396,7 +407,7 @@ export default function QuillEditor({
       quill.root.removeEventListener('paste', onPaste, true);
       quill.off('text-change', onTextChange);
       quillRef.current = null;
-      if (containerRef.current) containerRef.current.innerHTML = '';
+      container.innerHTML = '';
     };
   }, [placeholder, readOnly, handleFiles]);
 

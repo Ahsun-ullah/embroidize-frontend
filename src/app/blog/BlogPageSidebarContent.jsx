@@ -35,6 +35,7 @@ export default async function BlogPageSidebarContent() {
                 <div className=' bg-gray-200  aspect-[1055/575] rounded-lg overflow-hidden shadow-md'>
                   {post?.image?.url ? (
                     // post.featuredImage
+                    // eslint-disable-next-line @next/next/no-img-element -- CDN image, already sized; next/image would route it through the droplet image optimiser
                     <img
                       src={
                         post?.image?.url

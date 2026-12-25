@@ -75,6 +75,7 @@ export const ImageFileUpload = ({ label, accept, onDrop, error, itemData }) => {
           <p className='text-gray-700 text-sm md:text-base'>Preview:</p>
           {preview && (
             <div className='mt-1 flex flex-col items-center'>
+              {/* eslint-disable-next-line @next/next/no-img-element -- local file preview (blob/data URL); next/image cannot optimise it */}
               <img
                 src={preview}
                 alt='Preview'

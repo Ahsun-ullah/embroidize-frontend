@@ -35,6 +35,7 @@ function ReviewImageLightbox({ images, startIndex, onClose }) {
       onClick={onClose}
     >
       <div className='relative flex items-center justify-center' onClick={(e) => e.stopPropagation()}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- CDN image, already sized; next/image would route it through the droplet image optimiser */}
         <img
           src={images[current].url}
           alt={`Review photo ${current + 1}`}
@@ -176,6 +177,7 @@ export default function ReviewCard({ review, currentUserId, onEdit, onDelete, is
                 onClick={() => setLightboxIndex(i)}
                 className='w-20 h-20 rounded-xl overflow-hidden border border-gray-200 hover:opacity-90 transition focus:outline-none focus:ring-2 focus:ring-amber-300'
               >
+                {/* eslint-disable-next-line @next/next/no-img-element -- CDN image, already sized; next/image would route it through the droplet image optimiser */}
                 <img
                   src={img.url}
                   alt={`Review image ${i + 1}`}

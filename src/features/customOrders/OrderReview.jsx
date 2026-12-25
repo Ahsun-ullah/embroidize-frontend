@@ -136,6 +136,7 @@ export default function OrderReview({
       )}
       {review.image?.url && (
         <a href={review.image.url} target='_blank' rel='noopener noreferrer'>
+          {/* eslint-disable-next-line @next/next/no-img-element -- CDN image, already sized; next/image would route it through the droplet image optimiser */}
           <img
             src={review.image.url}
             alt='Review photo'
@@ -161,6 +162,7 @@ export default function OrderReview({
       />
       {imagePreview ? (
         <div className='flex items-start gap-3'>
+          {/* eslint-disable-next-line @next/next/no-img-element -- local file preview (blob/data URL); next/image cannot optimise it */}
           <img
             src={imagePreview}
             alt='Selected review photo'
