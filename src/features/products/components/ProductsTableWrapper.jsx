@@ -44,7 +44,6 @@ import {
   useGetPublicProductCategoriesQuery,
   useGetPublicProductSubCategoriesQuery,
 } from '@/lib/redux/admin/categoryAndSubcategory/categoryAndSubcategorySlice';
-import { useDeleteProductMutation } from '@/lib/redux/admin/protectedProducts/protectedProductSlice';
 import { slugify } from '@/utils/functions/page';
 import PublishScheduleModal, {
   prettyTime,
@@ -86,6 +85,22 @@ const STATUS_OPTIONS = [
   { value: 'active', label: 'Active' },
   { value: 'inactive', label: 'Inactive' },
   { value: 'scheduled', label: 'Scheduled' },
+];
+
+const TIER_OPTIONS = [
+  { value: 'free', label: 'Free' },
+  { value: 'premium', label: 'Premium' },
+];
+
+// Keys of the API's LISTING_SORTS. No value = the default (newest first).
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest' },
+  { value: 'oldest', label: 'Oldest' },
+  { value: 'most-downloaded', label: 'Most downloaded' },
+  { value: 'popular', label: 'Popular (15 days)' },
+  { value: 'most-favourited', label: 'Most favourited' },
+  { value: 'name-asc', label: 'Name A–Z' },
+  { value: 'name-desc', label: 'Name Z–A' },
 ];
 
 // React-Select Custom Styles
@@ -144,7 +159,6 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
   // --- API Hooks ---
   const { data: categoryData } = useGetPublicProductCategoriesQuery();
   const { data: subCategoryData } = useGetPublicProductSubCategoriesQuery();
-  const [deleteProduct] = useDeleteProductMutation();
 
   const [searchValue, setSearchValue] = useState(
     searchParams.get('search') || '',
@@ -167,6 +181,12 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
   const selectedStatus = searchParams.get('status') || '';
   const activeStatusOption =
     STATUS_OPTIONS.find((o) => o.value === selectedStatus) || null;
+  const selectedTier = searchParams.get('tier') || '';
+  const activeTierOption =
+    TIER_OPTIONS.find((o) => o.value === selectedTier) || null;
+  const selectedSort = searchParams.get('sort') || '';
+  const activeSortOption =
+    SORT_OPTIONS.find((o) => o.value === selectedSort) || null;
 
   const subCategoryOptions = useMemo(() => {
     if (!selectedCategoryId) return [];
@@ -264,7 +284,7 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
     try {
       for (let page = 1; page <= pages; page++) {
         const qs = new URLSearchParams({ page: String(page), limit: '100', includeHidden: '1' });
-        ['search', 'category', 'sub_category', 'status'].forEach((key) => {
+        ['search', 'category', 'sub_category', 'status', 'tier'].forEach((key) => {
           const v = searchParams.get(key);
           if (v) qs.set(key, v);
         });
@@ -391,12 +411,14 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
     [updateURL],
   );
 
+  // Clears filters, keeps the page size.
   const handleClearAllFilters = useCallback(() => {
     setSearchValue('');
+    const perPage = searchParams.get('per_page');
     startTransition(() => {
-      router.push('?page=1');
+      router.push(`?page=1${perPage ? `&per_page=${perPage}` : ''}`);
     });
-  }, [router]);
+  }, [router, searchParams]);
 
   const onPageChange = useCallback(
     (newPage) => {
@@ -594,6 +616,121 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
     },
     [router],
   );
+
+  // Bulk Free/Premium, move, delete → POST /admin/products/bulk, in batches
+  // of PUBLISH_BATCH (the endpoint's cap too). Stops at the first failure and
+  // says how far it got; finished batches stay done.
+  const [bulkBusy, setBulkBusy] = useState(null); // { label, done, total }
+  const [isMoveOpen, setIsMoveOpen] = useState(false);
+  const [moveCategory, setMoveCategory] = useState(null);
+  const [moveSubCategory, setMoveSubCategory] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null); // ids to delete
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+
+  const runBulk = useCallback(
+    async (ids, body, label) => {
+      if (!ids?.length) return false;
+      const batches = chunk(ids, PUBLISH_BATCH);
+      setBulkBusy({ label, done: 0, total: ids.length });
+      let done = 0;
+      let failedCount = 0;
+      try {
+        for (const batch of batches) {
+          const res = await fetch(`${apiBase()}/admin/products/bulk`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${authToken()}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ ids: batch, ...body }),
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(
+              `${json.message || `HTTP ${res.status}`}${done ? ` — stopped after ${done.toLocaleString()} of ${ids.length.toLocaleString()}` : ''}`,
+            );
+          }
+          failedCount += json?.data?.failed?.length || 0;
+          done += batch.length;
+          setBulkBusy({ label, done, total: ids.length });
+        }
+        if (failedCount) {
+          ErrorToast('Some failed', `${failedCount} design(s) could not be processed.`, 6000);
+        } else {
+          SuccessToast('Done', `${label}: ${ids.length.toLocaleString()} design(s)`, 3000);
+        }
+        return true;
+      } catch (err) {
+        ErrorToast('Error', err.message, 6000);
+        return false;
+      } finally {
+        setBulkBusy(null);
+        startTransition(() => {
+          router.refresh();
+        });
+      }
+    },
+    [router],
+  );
+
+  const runTier = useCallback(
+    async (isFree) => {
+      if (await runBulk(selectedIds, { action: 'tier', isFree }, isFree ? 'Set Free' : 'Set Premium'))
+        setSelectedKeys(new Set());
+    },
+    [runBulk, selectedIds],
+  );
+
+  const moveSubOptions = useMemo(() => {
+    if (!moveCategory) return [];
+    return (subCategoryData?.data || [])
+      .filter((sub) => {
+        const id = typeof sub.category === 'object' ? sub.category?._id : sub.category;
+        return id === moveCategory.value;
+      })
+      .map((sub) => ({ label: sub.name, value: sub._id }));
+  }, [subCategoryData, moveCategory]);
+
+  const closeMove = () => {
+    setIsMoveOpen(false);
+    setMoveCategory(null);
+    setMoveSubCategory(null);
+  };
+
+  const submitMove = async () => {
+    if (!moveCategory) return ErrorToast('Error', 'Choose a category', 3000);
+    const ok = await runBulk(
+      selectedIds,
+      {
+        action: 'move',
+        category: moveCategory.value,
+        sub_category: moveSubCategory?.value || undefined,
+      },
+      `Moved to ${moveCategory.label}${moveSubCategory ? ` › ${moveSubCategory.label}` : ''}`,
+    );
+    if (ok) {
+      setSelectedKeys(new Set());
+      closeMove();
+    }
+  };
+
+  const closeDelete = () => {
+    setDeleteTarget(null);
+    setDeleteConfirmText('');
+  };
+
+  const submitDelete = async () => {
+    const ids = deleteTarget || [];
+    const ok = await runBulk(ids, { action: 'delete', confirm: 'DELETE' }, 'Deleted');
+    if (ok) {
+      setSelectedKeys((prev) => {
+        const next = new Set(prev);
+        ids.forEach((id) => next.delete(id));
+        return next;
+      });
+      closeDelete();
+    }
+  };
 
   const renderProductCard = useCallback(
     (product, isSelected) => {
@@ -839,7 +976,7 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
                     key='delete'
                     className='text-danger'
                     color='danger'
-                    onPress={() => deleteProduct(product._id)}
+                    onPress={() => setDeleteTarget([product._id])}
                   >
                     Delete
                   </DropdownItem>
@@ -851,7 +988,7 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
       );
     },
     [
-      deleteProduct,
+      setDeleteTarget,
       router,
       toggleSelect,
       setPinProductId,
@@ -920,6 +1057,32 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
             />
           </div>
 
+          {/* Tier (Free / Premium) */}
+          <div className='w-full sm:max-w-[12%]'>
+            <Select
+              instanceId='tier-select'
+              placeholder='Tier'
+              isClearable
+              options={TIER_OPTIONS}
+              value={activeTierOption}
+              onChange={(o) => updateURL({ tier: o?.value || '' })}
+              styles={customSelectStyles}
+            />
+          </div>
+
+          {/* Sort */}
+          <div className='w-full sm:max-w-[16%]'>
+            <Select
+              instanceId='sort-select'
+              placeholder='Sort: Newest'
+              isClearable
+              options={SORT_OPTIONS}
+              value={activeSortOption}
+              onChange={(o) => updateURL({ sort: o?.value || '' })}
+              styles={customSelectStyles}
+            />
+          </div>
+
           {/* Pending marker. Each filter is a server round-trip, so without a
               visible sign the page looks like it ignored the click. */}
           {isPending && (
@@ -937,7 +1100,9 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
           {(searchValue ||
             selectedCategoryId ||
             selectedSubCategoryId ||
-            selectedStatus) && (
+            selectedStatus ||
+            selectedTier ||
+            selectedSort) && (
             <button
               className='text-red-500 hover:text-red-700 font-bold ml-2 self-center'
               onClick={handleClearAllFilters}
@@ -1025,7 +1190,54 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
               >
                 Cancel schedule
               </Button>
+              <span className='mx-1 hidden h-6 w-px self-center bg-blue-200 sm:block' />
+              <Button
+                size='sm'
+                variant='bordered'
+                isDisabled={!!bulkBusy}
+                onPress={() => runTier(true)}
+              >
+                Set Free
+              </Button>
+              <Button
+                size='sm'
+                variant='bordered'
+                isDisabled={!!bulkBusy}
+                onPress={() => runTier(false)}
+              >
+                Set Premium
+              </Button>
+              <Button
+                size='sm'
+                variant='bordered'
+                isDisabled={!!bulkBusy}
+                onPress={() => setIsMoveOpen(true)}
+              >
+                Move to…
+              </Button>
+              <Button
+                size='sm'
+                variant='flat'
+                color='danger'
+                isDisabled={!!bulkBusy}
+                onPress={() => setDeleteTarget(selectedIds)}
+              >
+                Delete…
+              </Button>
             </div>
+          </div>
+        )}
+
+        {/* Progress for a long bulk run */}
+        {bulkBusy && (
+          <div
+            className='flex items-center gap-2 text-xs font-medium text-gray-600'
+            role='status'
+            aria-live='polite'
+          >
+            <span className='h-3.5 w-3.5 animate-spin rounded-full border-2 border-gray-300 border-t-gray-900' />
+            {bulkBusy.label}… {bulkBusy.done.toLocaleString()} /{' '}
+            {bulkBusy.total.toLocaleString()} — keep this tab open
           </div>
         )}
       </div>
@@ -1040,6 +1252,11 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
       selectedSubCategoryId,
       selectedStatus,
       activeStatusOption,
+      selectedTier,
+      activeTierOption,
+      selectedSort,
+      activeSortOption,
+      updateURL,
       isPending,
       selectedIds.length,
       onSearchChange,
@@ -1055,6 +1272,8 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
       selectedOffPage,
       handleSetAdminChoice,
       isUpdatingChoice,
+      bulkBusy,
+      runTier,
     ],
   );
 
@@ -1257,6 +1476,94 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
               onPress={handleSubmitBundle}
             >
               Create Bundle
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+
+      {/* Bulk move to another category */}
+      <Modal isOpen={isMoveOpen} onClose={closeMove} size='md'>
+        <ModalContent>
+          <ModalHeader>
+            Move {selectedIds.length.toLocaleString()} design
+            {selectedIds.length === 1 ? '' : 's'}
+          </ModalHeader>
+          <ModalBody className='gap-3'>
+            <Select
+              instanceId='move-category'
+              placeholder='New category'
+              options={categoryOptions}
+              value={moveCategory}
+              onChange={(o) => {
+                setMoveCategory(o);
+                setMoveSubCategory(null);
+              }}
+              styles={customSelectStyles}
+            />
+            <Select
+              instanceId='move-sub-category'
+              placeholder='Sub-category (optional)'
+              isClearable
+              isDisabled={!moveCategory || moveSubOptions.length === 0}
+              options={moveSubOptions}
+              value={moveSubCategory}
+              onChange={setMoveSubCategory}
+              styles={customSelectStyles}
+            />
+            <p className='text-xs text-gray-500'>
+              Without a sub-category, the designs&apos; old sub-category is
+              cleared (it belongs to the old category).
+            </p>
+          </ModalBody>
+          <ModalFooter>
+            <Button variant='light' onPress={closeMove}>
+              Cancel
+            </Button>
+            <Button
+              className='bg-gray-900 text-white'
+              isLoading={!!bulkBusy}
+              isDisabled={!moveCategory}
+              onPress={submitMove}
+            >
+              Move
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+
+      {/* Delete (one design or the selection) — typed confirmation */}
+      <Modal isOpen={!!deleteTarget} onClose={closeDelete} size='md'>
+        <ModalContent>
+          <ModalHeader className='text-danger'>
+            Delete {(deleteTarget?.length || 0).toLocaleString()} design
+            {deleteTarget?.length === 1 ? '' : 's'} for good?
+          </ModalHeader>
+          <ModalBody className='gap-3'>
+            <p className='text-sm text-gray-700'>
+              This removes the design{deleteTarget?.length === 1 ? '' : 's'},
+              {' '}their files, images, reviews and favourites, and takes them
+              out of any bundle. It cannot be undone. To only hide a design,
+              set it Inactive instead.
+            </p>
+            <Input
+              label='Type DELETE to confirm'
+              value={deleteConfirmText}
+              onValueChange={setDeleteConfirmText}
+              variant='bordered'
+              autoFocus
+            />
+          </ModalBody>
+          <ModalFooter>
+            <Button variant='light' onPress={closeDelete}>
+              Cancel
+            </Button>
+            <Button
+              color='danger'
+              isLoading={!!bulkBusy}
+              isDisabled={deleteConfirmText !== 'DELETE'}
+              onPress={submitDelete}
+            >
+              Delete
             </Button>
           </ModalFooter>
         </ModalContent>

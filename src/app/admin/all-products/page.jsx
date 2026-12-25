@@ -28,6 +28,7 @@ export default async function AllProductsListPage({ searchParams }) {
     categoryId,
     subCategoryId,
     status,
+    { tier: params?.tier || '', sort: params?.sort || '' },
   );
 
 

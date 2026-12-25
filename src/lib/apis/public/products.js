@@ -91,8 +91,12 @@ export async function getAllProductsForDashboard(
   categoryId,
   subCategoryId,
   status,
+  { tier, sort } = {},
 ) {
   const url = buildURL('/public/product', {
+    // 'free' | 'premium' and a LISTING_SORTS key; both validated server-side.
+    tier: tier || undefined,
+    sort: sort || undefined,
     search: searchQuery || undefined,
     page: currentPage || 1,
     limit: perPageData || 8,
