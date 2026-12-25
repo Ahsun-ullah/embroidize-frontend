@@ -28,6 +28,7 @@ import {
   matchFileToSlot,
 } from './FileDragAndDropInput';
 import ProductMediaSection, { emptyProductMedia } from './ProductMediaSection';
+import { productsListHref } from './productListPaging';
 // import { CreatableTagsInput } from './TagsInput';
 
 // Field chrome shared by every input below, so a compact form does not mean a
@@ -87,7 +88,9 @@ export function ProductsForm({ product }) {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [slug, setSlug] = useState(product?.slug || '');
   const searchParams = useSearchParams();
-  const pageNumber = searchParams.get('pageNumber') || '1';
+  // The list's filters + page as they were when Edit was clicked, so Save and
+  // Cancel land back on the same spot instead of page 1 of everything.
+  const returnTo = searchParams.get('returnTo') || '';
   const { data: categoryData } = useGetPublicProductCategoriesQuery();
   const { data: subCategoryData } = useGetPublicProductSubCategoriesQuery();
   // Only a new product gets a suggested SKU; an edit keeps the one it has.
@@ -326,7 +329,7 @@ export function ProductsForm({ product }) {
             allProductRefetch();
             reset();
             setDescription('');
-            router.push(`/admin/all-products?page=${pageNumber}`);
+            router.push(productsListHref(returnTo, product._id));
             router.refresh();
           } catch (err) {
             console.error('Refetch failed:', err);
@@ -408,7 +411,7 @@ export function ProductsForm({ product }) {
           <button
             type='button'
             onClick={() =>
-              router.push(`/admin/all-products?page=${pageNumber}`)
+              router.push(productsListHref(returnTo, product?._id))
             }
             className='rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50'
           >

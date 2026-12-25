@@ -1,4 +1,8 @@
 import ProductsTableWrapper from '@/features/products/components/ProductsTableWrapper';
+import {
+  DEFAULT_PER_PAGE,
+  PER_PAGE_OPTIONS,
+} from '@/features/products/components/productListPaging';
 import { getAllProductsForDashboard } from '@/lib/apis/public/products';
 
 export default async function AllProductsListPage({ searchParams }) {
@@ -10,7 +14,11 @@ export default async function AllProductsListPage({ searchParams }) {
   const subCategoryId = params?.sub_category || '';
   // '' = both. Anything else is passed through and validated server-side.
   const status = params?.status || '';
-  const perPage = 10;
+  // Page size is the admin's pick (?per_page=). Only these values: the API caps
+  // a page at 100, and anything else in the URL falls back to the default.
+  const perPage = PER_PAGE_OPTIONS.includes(Number(params?.per_page))
+    ? Number(params.per_page)
+    : DEFAULT_PER_PAGE;
 
   // 2. Fetch Data on the Server
   const { products, totalCount, totalPages } = await getAllProductsForDashboard(

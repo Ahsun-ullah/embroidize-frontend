@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useTransition,
 } from 'react';
@@ -50,6 +51,34 @@ import PublishScheduleModal, {
   sendPublishing,
   warnNoFiles,
 } from './PublishScheduleModal';
+import {
+  MAX_SELECT_ALL,
+  PER_PAGE_OPTIONS,
+  PUBLISH_BATCH,
+} from './productListPaging';
+
+// The selection outlives the component. Next keys a page segment by its search
+// params, so every page/filter change REMOUNTS this grid — selection kept in
+// useState alone was wiped by each click on the pager, which made picking
+// designs across pages impossible. Module scope survives client navigations
+// (including a trip to the edit form and back) and resets on a full reload.
+let persistedSelection = new Set();
+
+const authToken = () =>
+  document.cookie
+    .split('; ')
+    .find((row) => row.startsWith('token='))
+    ?.split('=')[1];
+
+const apiBase = () =>
+  process.env.NEXT_PUBLIC_BASE_API_URL_PROD ||
+  process.env.NEXT_PUBLIC_BASE_API_URL;
+
+const chunk = (list, size) => {
+  const out = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+};
 
 // Publish state. Kept out of the component so the option objects keep their
 // identity across renders — react-select compares by reference.
@@ -76,7 +105,16 @@ const customSelectStyles = {
 export default function ProductsTableWrapper({ initialData = [], pagination }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [selectedKeys, setSelectedKeys] = useState(new Set([]));
+  const [selectedKeys, setSelectedKeys] = useState(() => persistedSelection);
+  useEffect(() => {
+    persistedSelection = selectedKeys;
+  }, [selectedKeys]);
+  // Last card ticked without Shift: the anchor for a Shift+click range.
+  const lastToggledRef = useRef(null);
+  const shiftHeldRef = useRef(false);
+  const [selectAllProgress, setSelectAllProgress] = useState(null);
+  // Card the admin just came back to from the edit form (#p-<id>).
+  const [focusId, setFocusId] = useState(null);
   // Drives the pending state for every filter navigation on this page.
   const [isPending, startTransition] = useTransition();
   const [isCreatingBundle, setIsCreatingBundle] = useState(false);
@@ -149,26 +187,130 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
   const activeSubCategoryOption =
     subCategoryOptions.find((s) => s.value === selectedSubCategoryId) || null;
 
-  // Selection is a plain Set of product ids, driven by the per-card checkboxes.
-  const selectedIds = useMemo(() => {
-    if (selectedKeys === 'all') return initialData.map((item) => item._id);
-    return Array.from(selectedKeys);
-  }, [selectedKeys, initialData]);
+  // Selection is a plain Set of product ids. It spans pages and filters: ids
+  // picked on page 2 stay picked while the admin moves on to page 3.
+  const selectedIds = useMemo(() => Array.from(selectedKeys), [selectedKeys]);
+  const selectedOffPage = useMemo(() => {
+    const onPage = new Set(initialData.map((p) => p._id));
+    return selectedIds.filter((id) => !onPage.has(id)).length;
+  }, [selectedIds, initialData]);
 
-  const toggleSelect = useCallback((id) => {
+  // Shift+click ticks (or unticks) every card between the last one clicked
+  // and this one, on the current page.
+  const toggleSelect = useCallback(
+    (id) => {
+      // Read the refs NOW: the updater below runs later (and twice under
+      // StrictMode), by which time lastToggledRef already points at `id`.
+      const anchor = lastToggledRef.current;
+      const shift = shiftHeldRef.current;
+      shiftHeldRef.current = false;
+      setSelectedKeys((prev) => {
+        const next = new Set(prev);
+        const turnOn = !prev.has(id);
+        const from = initialData.findIndex((p) => p._id === anchor);
+        const to = initialData.findIndex((p) => p._id === id);
+        if (shift && from !== -1 && to !== -1) {
+          const [a, b] = from < to ? [from, to] : [to, from];
+          initialData.slice(a, b + 1).forEach((p) => {
+            if (turnOn) next.add(p._id);
+            else next.delete(p._id);
+          });
+        } else if (turnOn) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+      lastToggledRef.current = id;
+    },
+    [initialData],
+  );
+
+  // Adds this page to the selection (never drops what other pages hold).
+  const selectAllOnPage = useCallback(() => {
     setSelectedKeys((prev) => {
-      const next = new Set(prev === 'all' ? [] : prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      const next = new Set(prev);
+      initialData.forEach((p) => next.add(p._id));
       return next;
     });
-  }, []);
+  }, [initialData]);
 
-  const selectAllOnPage = useCallback(() => {
-    setSelectedKeys(new Set(initialData.map((p) => p._id)));
+  const deselectPage = useCallback(() => {
+    setSelectedKeys((prev) => {
+      const next = new Set(prev);
+      initialData.forEach((p) => next.delete(p._id));
+      return next;
+    });
   }, [initialData]);
 
   const clearSelection = useCallback(() => setSelectedKeys(new Set()), []);
+
+  // Every design matching the current search + filters, across all pages.
+  // Reads the very same list endpoint the grid uses (100 per request, the API
+  // cap), so "matching" means exactly what the pages show — no second filter
+  // implementation on the server to drift out of step with this one.
+  const selectAllMatching = useCallback(async () => {
+    const total = pagination?.total || 0;
+    if (!total) return;
+    if (total > MAX_SELECT_ALL) {
+      ErrorToast(
+        'Too many designs',
+        `${total.toLocaleString()} match. Narrow the filter to ${MAX_SELECT_ALL.toLocaleString()} or fewer first.`,
+        5000,
+      );
+      return;
+    }
+    const pages = Math.ceil(total / 100);
+    const ids = [];
+    setSelectAllProgress({ done: 0, pages });
+    try {
+      for (let page = 1; page <= pages; page++) {
+        const qs = new URLSearchParams({ page: String(page), limit: '100', includeHidden: '1' });
+        ['search', 'category', 'sub_category', 'status'].forEach((key) => {
+          const v = searchParams.get(key);
+          if (v) qs.set(key, v);
+        });
+        const res = await fetch(`${apiBase()}/public/product?${qs}`, {
+          headers: { Authorization: `Bearer ${authToken()}` },
+          cache: 'no-store',
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const rows = json?.data?.data ?? [];
+        rows.forEach((p) => ids.push(p._id));
+        setSelectAllProgress({ done: page, pages });
+        if (rows.length < 100) break;
+      }
+      setSelectedKeys((prev) => new Set([...prev, ...ids]));
+      SuccessToast('Selected', `${ids.length.toLocaleString()} designs selected`, 3000);
+    } catch (err) {
+      ErrorToast('Could not select all', err.message, 4000);
+    } finally {
+      setSelectAllProgress(null);
+    }
+  }, [pagination?.total, searchParams]);
+
+  // Back from the edit form: scroll to the card that was edited and mark it.
+  useEffect(() => {
+    const m = window.location.hash.match(/^#p-([a-f0-9]{24})$/i);
+    if (!m) return;
+    const el = document.getElementById(`p-${m[1]}`);
+    if (!el) return;
+    setFocusId(m[1]);
+    el.scrollIntoView({ block: 'center' });
+    const t = setTimeout(() => setFocusId(null), 4000);
+    return () => clearTimeout(t);
+  }, [initialData]);
+
+  // A bulk action can empty the page being looked at (publishing everything
+  // on the last page of "Inactive"). Step back to the new last page instead
+  // of showing "No products found" while results still exist.
+  useEffect(() => {
+    const page = pagination?.page || 1;
+    if (initialData.length === 0 && page > 1 && (pagination?.total || 0) > 0) {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('page', String(Math.max(1, pagination.totalPages || 1)));
+      router.replace(`?${params.toString()}`);
+    }
+  }, [initialData.length, pagination, searchParams, router]);
 
   // --- URL Update Logic ---
   // Every filter here is a URL parameter read by a server component, so each
@@ -265,6 +407,22 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
       });
     },
     [searchParams, router],
+  );
+
+  // Changing the page size keeps the first design on screen in view: page 3
+  // of 10s (designs 21–30) becomes page 1 of 50s, not page 3 of 50s.
+  const onPerPageChange = useCallback(
+    (e) => {
+      const size = Number(e.target.value);
+      const params = new URLSearchParams(searchParams.toString());
+      const firstIndex = ((pagination?.page || 1) - 1) * (pagination?.limit || 10);
+      params.set('per_page', String(size));
+      params.set('page', String(Math.floor(firstIndex / size) + 1));
+      startTransition(() => {
+        router.push(`?${params.toString()}`);
+      });
+    },
+    [searchParams, router, pagination?.page, pagination?.limit],
   );
 
   // --- Bundle Image Handler ---
@@ -398,9 +556,32 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
       if (!ids?.length) return;
       setIsPublishing(true);
       try {
-        const json = await sendPublishing({ ids, action });
-        SuccessToast('Done', json.message, 3000);
-        warnNoFiles(json.data?.noFiles);
+        // The endpoint takes at most PUBLISH_BATCH ids per call, so a big
+        // selection goes in batches. A failure stops the run; batches already
+        // sent stay done, and the toast says how far it got.
+        const batches = chunk(ids, PUBLISH_BATCH);
+        const noFiles = [];
+        let last = null;
+        for (let i = 0; i < batches.length; i++) {
+          try {
+            last = await sendPublishing({ ids: batches[i], action });
+          } catch (err) {
+            throw new Error(
+              i === 0
+                ? err.message
+                : `${err.message} — stopped after ${(i * PUBLISH_BATCH).toLocaleString()} of ${ids.length.toLocaleString()} designs`,
+            );
+          }
+          noFiles.push(...(last?.data?.noFiles || []));
+        }
+        SuccessToast(
+          'Done',
+          batches.length > 1
+            ? `${ids.length.toLocaleString()} designs processed in ${batches.length} batches`
+            : last?.message,
+          3000,
+        );
+        warnNoFiles(noFiles);
         startTransition(() => {
           setSelectedKeys(new Set([]));
           router.refresh();
@@ -418,21 +599,33 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
     (product, isSelected) => {
       const slug = product.slug;
       const imageUrl = product?.image?.url;
-      const editHref = `/admin/add-products?productId=${product._id}`;
+      // Carries the current filters + page so Save/Cancel come back here.
+      const editHref = `/admin/add-products?productId=${product._id}&returnTo=${encodeURIComponent(searchParams.toString())}`;
+      const isFocused = focusId === product._id;
       const downloadCount = product.downloadCount ?? 0;
       const favoriteCount = product.favoriteCount ?? 0;
 
       return (
         <div
           key={product._id}
-          className={`group relative flex flex-col overflow-hidden rounded-xl border bg-white shadow-sm transition-shadow hover:shadow-md ${
+          id={`p-${product._id}`}
+          className={`group relative flex scroll-mt-24 flex-col overflow-hidden rounded-xl border bg-white shadow-sm transition-shadow hover:shadow-md ${
             isSelected ? 'border-black ring-1 ring-black' : 'border-gray-100'
-          }`}
+          } ${isFocused ? 'ring-4 ring-gray-400' : ''}`}
         >
           {/* ── Image + overlays ── */}
           <div className='relative aspect-[16/10] overflow-hidden bg-gray-50'>
-            {/* Selection checkbox */}
-            <div className='absolute left-2 top-2 z-10 rounded-md bg-white/95 p-0.5 shadow-sm backdrop-blur-sm'>
+            {/* Selection checkbox. The capture handler notes Shift before the
+                checkbox reports the change, for range selection. */}
+            <div
+              className='absolute left-2 top-2 z-10 rounded-md bg-white/95 p-0.5 shadow-sm backdrop-blur-sm'
+              onClickCapture={(e) => {
+                shiftHeldRef.current = e.shiftKey;
+              }}
+              onKeyDownCapture={(e) => {
+                shiftHeldRef.current = e.shiftKey;
+              }}
+            >
               <Checkbox
                 size='sm'
                 isSelected={isSelected}
@@ -657,7 +850,15 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
         </div>
       );
     },
-    [deleteProduct, router, toggleSelect, setPinProductId, runPublishing],
+    [
+      deleteProduct,
+      router,
+      toggleSelect,
+      setPinProductId,
+      runPublishing,
+      searchParams,
+      focusId,
+    ],
   );
 
   const topContent = useMemo(
@@ -751,8 +952,14 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
         {selectedIds.length > 0 && (
           <div className='flex items-center gap-3 p-3 bg-blue-50 rounded-lg border border-blue-200'>
             <span className='text-sm font-medium text-blue-700'>
-              {selectedIds.length} item{selectedIds.length > 1 ? 's' : ''}{' '}
-              selected
+              {selectedIds.length.toLocaleString()} item
+              {selectedIds.length > 1 ? 's' : ''} selected
+              {selectedOffPage > 0 && (
+                <span className='font-normal'>
+                  {' '}
+                  ({selectedOffPage.toLocaleString()} on other pages)
+                </span>
+              )}
             </span>
             <div className='flex flex-wrap gap-2 ml-auto'>
               <Button
@@ -798,7 +1005,15 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
               <Button
                 size='sm'
                 variant='bordered'
-                onPress={() => setScheduleIds(selectedIds)}
+                onPress={() =>
+                  selectedIds.length > PUBLISH_BATCH
+                    ? ErrorToast(
+                        'Too many for one schedule',
+                        `Schedule up to ${PUBLISH_BATCH} designs at a time (${selectedIds.length.toLocaleString()} selected).`,
+                        5000,
+                      )
+                    : setScheduleIds(selectedIds)
+                }
               >
                 Schedule…
               </Button>
@@ -837,16 +1052,18 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
       isPublishing,
       runPublishing,
       selectedIds,
+      selectedOffPage,
+      handleSetAdminChoice,
+      isUpdatingChoice,
     ],
   );
 
   // Derived selection helpers for the card grid.
-  const selectedSet =
-    selectedKeys === 'all'
-      ? new Set(initialData.map((p) => p._id))
-      : selectedKeys;
+  const selectedSet = selectedKeys;
   const allOnPageSelected =
     initialData.length > 0 && initialData.every((p) => selectedSet.has(p._id));
+  const someOnPageSelected = initialData.some((p) => selectedSet.has(p._id));
+  const totalMatching = pagination?.total || 0;
 
   return (
     <>
@@ -870,26 +1087,56 @@ export default function ProductsTableWrapper({ initialData = [], pagination }) {
 
       {/* Select-all / clear row */}
       {initialData.length > 0 && (
-        <div className='mb-3 flex items-center gap-4 text-sm'>
+        <div className='mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm'>
           <Checkbox
             size='sm'
             isSelected={allOnPageSelected}
-            isIndeterminate={selectedIds.length > 0 && !allOnPageSelected}
+            isIndeterminate={someOnPageSelected && !allOnPageSelected}
             onValueChange={(checked) =>
-              checked ? selectAllOnPage() : clearSelection()
+              checked ? selectAllOnPage() : deselectPage()
             }
           >
             Select all on this page
           </Checkbox>
+          {totalMatching > initialData.length && (
+            <button
+              type='button'
+              onClick={selectAllMatching}
+              disabled={!!selectAllProgress}
+              className='font-medium text-gray-900 underline underline-offset-2 hover:text-black disabled:cursor-wait disabled:text-gray-400'
+              title='Selects every design matching the current search and filters, on every page'
+            >
+              {selectAllProgress
+                ? `Selecting… ${selectAllProgress.done}/${selectAllProgress.pages}`
+                : `Select all ${totalMatching.toLocaleString()} matching`}
+            </button>
+          )}
           {selectedIds.length > 0 && (
             <button
               type='button'
               onClick={clearSelection}
               className='font-medium text-red-500 hover:text-red-700'
             >
-              Clear selection ({selectedIds.length})
+              Clear selection ({selectedIds.length.toLocaleString()})
             </button>
           )}
+          <span className='text-xs text-gray-400'>
+            Tip: Shift+click a checkbox to select a range
+          </span>
+          <label className='ml-auto flex items-center gap-2 text-xs text-gray-600'>
+            Per page
+            <select
+              value={pagination?.limit || PER_PAGE_OPTIONS[0]}
+              onChange={onPerPageChange}
+              className='rounded-md border border-gray-300 bg-white px-2 py-1 text-sm'
+            >
+              {PER_PAGE_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       )}
 
