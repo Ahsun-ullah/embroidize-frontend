@@ -31,6 +31,15 @@ OLD_DIR="${OLD_DIR:-/var/www/embroidize-frontend-old}"
 ENV_FILE="${ENV_FILE:-$LIVE_DIR/.env.production}"
 PM2_APP="${PM2_APP:-embroidize-frontend}"
 
+# Where Next listens. The standalone server.js binds process.env.HOSTNAME, and
+# falls back to 0.0.0.0 (every interface, the public IP included) when it is
+# unset. nginx proxies to 127.0.0.1:3000, so loopback is all that is needed.
+# Pinned here and passed on every reload: `--update-env` copies the deploying
+# shell's environment into the app, so anything else would leak in.
+APP_HOST="${APP_HOST:-127.0.0.1}"
+APP_PORT="${APP_PORT:-3000}"
+pm2_reload() { HOSTNAME="$APP_HOST" PORT="$APP_PORT" pm2 reload "$PM2_APP" --update-env; }
+
 # Headroom for node_modules + a fresh .next + the standalone copy.
 MIN_FREE_MB="${MIN_FREE_MB:-4000}"
 
@@ -204,7 +213,7 @@ rollback() {
   echo "✖ $1 — restoring previous release." >&2
   rm -rf "$LIVE_DIR"
   mv "$OLD_DIR" "$LIVE_DIR"
-  pm2 reload "$PM2_APP" --update-env || true
+  pm2_reload || true
   exit 1
 }
 
@@ -227,15 +236,17 @@ fi
 # The new tree is in place; a reload failure here means the files are live but
 # the process still runs the old code. That is worth shouting about rather than
 # dying on `set -e` with no explanation.
-if ! pm2 reload "$PM2_APP" --update-env; then
+if ! pm2_reload; then
   echo "⚠ Files swapped, but 'pm2 reload $PM2_APP' failed." >&2
   echo "  The new build is on disk; the running process is still the old one." >&2
-  echo "  Retry:    pm2 restart $PM2_APP --update-env" >&2
+  echo "  Retry:    HOSTNAME=$APP_HOST PORT=$APP_PORT pm2 restart $PM2_APP --update-env" >&2
   echo "  Roll back: rm -rf $LIVE_DIR && mv $OLD_DIR $LIVE_DIR && pm2 restart $PM2_APP" >&2
   exit 1
 fi
 
 pm2 status "$PM2_APP" || true
+# So a reboot (pm2 resurrect) comes back on loopback too.
+pm2 save >/dev/null || true
 
 log "Deployed $DEPLOY_SHA. Free space now: $(df -Pm "$(dirname "$LIVE_DIR")" | awk 'NR==2 {print $4}')MB"
 log "Rollback: rm -rf $LIVE_DIR && mv $OLD_DIR $LIVE_DIR && pm2 restart $PM2_APP"
